@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dino Aventura 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #87ceeb;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      touch-action: none;
+    }
+
+    #game-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD superior */
+    #hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 3px solid #2e7d32;
+      border-radius: 14px;
+      padding: 10px 16px;
+      color: #1b4332;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      pointer-events: auto;
+    }
+
+    #counter-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .egg-icon {
+      display: inline-block;
+      width: 18px;
+      height: 24px;
+      background: #fff3c4;
+      border: 2.5px solid #d97706;
+      border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+      position: relative;
+    }
+
+    .egg-icon::after {
+      content: "";
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      background: #f59e0b;
+      border-radius: 50%;
+      top: 8px;
+      left: 4px;
+    }
+
+    #restart-btn, #victory-restart-btn {
+      background: #2e7d32;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, background 0.15s ease;
+      pointer-events: auto;
+    }
+
+    #restart-btn:hover, #victory-restart-btn:hover {
+      background: #256628;
+      transform: translateY(-1px);
+    }
+
+    #restart-btn:active, #victory-restart-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Ayuda de controles */
+    #controls-hint {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(27, 67, 50, 0.78);
+      color: #f1faee;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Aviso breve al recoger huevo */
+    #pickup-toast {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #ffb703;
+      color: #1b4332;
+      font-weight: 800;
+      font-size: 18px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 15;
+    }
+
+    #pickup-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Pantalla de victoria */
+    #victory-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 40, 25, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    #victory-overlay.visible {
+      display: flex;
+    }
+
+    #victory-card {
+      background: #ffffff;
+      border: 4px solid #2e7d32;
+      border-radius: 20px;
+      padding: 28px 34px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    #victory-card h1 {
+      color: #2e7d32;
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    #victory-card p {
+      color: #374151;
+      font-size: 17px;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    /* Mensaje de error si no carga Three.js */
+    #error-banner {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff3cd;
+      border: 3px solid #d97706;
+      color: #78350f;
+      padding: 20px 24px;
+      border-radius: 14px;
+      max-width: 420px;
+      text-align: center;
+      z-index: 30;
+    }
+
+    /* Controles táctiles para celular */
+    #touch-controls {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      padding: 0 20px;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 56px);
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .touch-btn {
+      pointer-events: auto;
+      touch-action: none;
+      border: 3px solid rgba(46, 125, 50, 0.9);
+      background: rgba(255, 255, 255, 0.72);
+      color: #1b4332;
+      font-weight: 800;
+      font-size: 22px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .touch-btn.pressed {
+      background: rgba(56, 176, 0, 0.88);
+      color: #ffffff;
+      transform: scale(0.94);
+    }
+
+    #btn-up { grid-column: 2; grid-row: 1; }
+    #btn-left { grid-column: 1; grid-row: 2; }
+    #btn-right { grid-column: 3; grid-row: 2; }
+    #btn-down { grid-column: 2; grid-row: 3; }
+
+    #btn-jump {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      font-size: 15px;
+      background: rgba(255, 183, 3, 0.88);
+      border-color: #b45309;
+      color: #1b4332;
+    }
+
+    #btn-jump.pressed {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+
+    @media (hover: none), (pointer: coarse), (max-width: 900px) {
+      #touch-controls {
+        display: flex;
+      }
+      #controls-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 500px) {
+      #counter-panel {
+        font-size: 16px;
+        padding: 8px 12px;
+      }
+      #restart-btn {
+        font-size: 14px;
+        padding: 8px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="hud">
+      <div id="counter-panel" class="panel">
+        <span class="egg-icon" aria-hidden="true"></span>
+        <span>Huevos: <span id="egg-count">0</span> / 5</span>
+      </div>
+      <button id="restart-btn" type="button">Reiniciar</button>
+    </div>
+
+    <div id="pickup-toast">+1 Huevo recolectado!</div>
+
+    <div id="controls-hint">
+      Mover: W A S D o Flechas &nbsp;|&nbsp; Saltar: Espacio
+    </div>
+
+    <div id="touch-controls" aria-label="Controles táctiles">
+      <div class="dpad">
+        <button id="btn-up" class="touch-btn" type="button" aria-label="Arriba">&#9650;</button>
+        <button id="btn-left" class="touch-btn" type="button" aria-label="Izquierda">&#9664;</button>
+        <button id="btn-right" class="touch-btn" type="button" aria-label="Derecha">&#9654;</button>
+        <button id="btn-down" class="touch-btn" type="button" aria-label="Abajo">&#9660;</button>
+      </div>
+      <button id="btn-jump" class="touch-btn" type="button" aria-label="Saltar">SALTAR</button>
+    </div>
+
+    <div id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div id="victory-card">
+        <h1 id="victory-title">¡Victoria!</h1>
+        <p>¡Excelente! Recolectaste los 5 huevos de dinosaurio del valle prehistórico.</p>
+        <button id="victory-restart-btn" type="button">Jugar de nuevo</button>
+      </div>
+    </div>
+
+    <div id="error-banner">
+      No se pudo cargar Three.js desde internet. Verifica tu conexión y recarga la página.
+    </div>
+  </div>
+
+  <!-- Three.js desde CDN (versión UMD estable compatible al abrir index.html directamente) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      if (typeof THREE === "undefined") {
+        document.getElementById("error-banner").style.display = "block";
+        return;
+      }
+
+      // --- Referencias de interfaz ---
+      const container = document.getElementById("game-container");
+      const eggCountEl = document.getElementById("egg-count");
+      const restartBtn = document.getElementById("restart-btn");
+      const victoryOverlay = document.getElementById("victory-overlay");
+      const victoryRestartBtn = document.getElementById("victory-restart-btn");
+      const pickupToast = document.getElementById("pickup-toast");
+
+      // --- Configuración de escena y renderizador optimizado ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x8fd3f4);
+      scene.fog = new THREE.Fog(0x8fd3f4, 34, 82);
+
+      const camera = new THREE.PerspectiveCamera(
+        55,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        120
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "low-power"
+      });
+      // Limitar resolución para buen rendimiento en equipos de bajos recursos
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = false;
+      container.appendChild(renderer.domElement);
+
+      // --- Iluminación ligera (sin sombras dinámicas) ---
+      const hemiLight = new THREE.HemisphereLight(0xfffbe6, 0x4f772d, 0.95);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff4d2, 0.85);
+      dirLight.position.set(18, 28, 14);
+      scene.add(dirLight);
+
+      // --- Materiales compartidos (Low Poly con flatShading) ---
+      const mat = {
+        ground: new THREE.MeshLambertMaterial({ color: 0x6bbf59, flatShading: true }),
+        groundPatch: new THREE.MeshLambertMaterial({ color: 0x58a846, flatShading: true }),
+        hill: new THREE.MeshLambertMaterial({ color: 0x4f9a42, flatShading: true }),
+        trunk: new THREE.MeshLambertMaterial({ color: 0x7f4f24, flatShading: true }),
+        leaves1: new THREE.MeshLambertMaterial({ color: 0x2d6a4f, flatShading: true }),
+        leaves2: new THREE.MeshLambertMaterial({ color: 0x40916c, flatShading: true }),
+        bush: new THREE.MeshLambertMaterial({ color: 0x52b788, flatShading: true }),
+        rock: new THREE.MeshLambertMaterial({ color: 0x8d99ae, flatShading: true }),
+        rockDark: new THREE.MeshLambertMaterial({ color: 0x6c757d, flatShading: true }),
+        flowerYellow: new THREE.MeshLambertMaterial({ color: 0xffd166, flatShading: true }),
+        flowerPink: new THREE.MeshLambertMaterial({ color: 0xef476f, flatShading: true }),
+        dinoGreen: new THREE.MeshLambertMaterial({ color: 0x38b000, flatShading: true }),
+        dinoBelly: new THREE.MeshLambertMaterial({ color: 0xb7e4c7, flatShading: true }),
+        dinoSpike: new THREE.MeshLambertMaterial({ color: 0xffb703, flatShading: true }),
+        eyeWhite: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        eyePupil: new THREE.MeshBasicMaterial({ color: 0x1b1b1b }),
+        eggShell: new THREE.MeshLambertMaterial({ color: 0xfff8dc, flatShading: true }),
+        eggSpot1: new THREE.MeshLambertMaterial({ color: 0xf59e0b, flatShading: true }),
+        eggSpot2: new THREE.MeshLambertMaterial({ color: 0xec4899, flatShading: true }),
+        eggRing: new THREE.MeshBasicMaterial({
+          color: 0xffd166,
+          transparent: true,
+          opacity: 0.55,
+          side: THREE.DoubleSide
+        }),
+        fakeShadow: new THREE.MeshBasicMaterial({
+          color: 0x1b4332,
+          transparent: true,
+          opacity: 0.25
+        })
+      };
+
+      // --- Límites del mundo y obstáculos para colisiones simples ---
+      const WORLD_LIMIT = 30;
+      const obstacles = [];
+
+      // --- Terreno verde ---
+      const groundGeo = new THREE.PlaneGeometry(90, 90, 8, 8);
+      const ground = new THREE.Mesh(groundGeo, mat.ground);
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      // Zonas decorativas planas en el suelo
+      const patchGeo = new THREE.CircleGeometry(1, 7);
+      const patchSpecs = [
+        { x: -10, z: -8, r: 6 },
+        { x: 12, z: 7, r: 5.5 },
+        { x: -14, z: 13, r: 5 },
+        { x: 9, z: -14, r: 6.5 }
+      ];
+      patchSpecs.forEach(function (p) {
+        const patch = new THREE.Mesh(patchGeo, mat.groundPatch);
+        patch.rotation.x = -Math.PI / 2;
+        patch.position.set(p.x, 0.02, p.z);
+        patch.scale.set(p.r, p.r, 1);
+        scene.add(patch);
+      });
+
+      // Colinas bajas en el horizonte (fuera de la zona jugable)
+      const hillGeo = new THREE.ConeGeometry(8, 7, 6);
+      const hillCoords = [
+        [-38, -36, 1.4], [-12, -40, 1.1], [16, -39, 1.5], [38, -34, 1.2],
+        [41, -8, 1.3], [40, 18, 1.1], [35, 39, 1.4], [8, 41, 1.2],
+        [-20, 40, 1.5], [-40, 32, 1.2], [-42, 4, 1.3], [-40, -16, 1.0]
+      ];
+      hillCoords.forEach(function (h) {
+        const hill = new THREE.Mesh(hillGeo, mat.hill);
+        hill.position.set(h[0], 3.2 * h[2], h[1]);
+        hill.scale.set(h[2], h[2], h[2]);
+        scene.add(hill);
+      });
+
+      // --- Árboles, piedras y vegetación ---
+      const trunkGeo = new THREE.CylinderGeometry(0.28, 0.42, 2.6, 6);
+      const coneTopGeo = new THREE.ConeGeometry(1.7, 2.6, 6);
+      const coneMidGeo = new THREE.ConeGeometry(2.1, 2.5, 6);
+      const shadowGeo = new THREE.CircleGeometry(1, 10);
+
+      function addTree(x, z, scale) {
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+        group.scale.setScalar(scale);
+
+        const trunk = new THREE.Mesh(trunkGeo, mat.trunk);
+        trunk.position.y = 1.3;
+        group.add(trunk);
+
+        const mid = new THREE.Mesh(coneMidGeo, mat.leaves1);
+        mid.position.y = 3.2;
+        group.add(mid);
+
+        const top = new THREE.Mesh(coneTopGeo, mat.leaves2);
+        top.position.y = 4.7;
+        group.add(top);
+
+        const baseShadow = new THREE.Mesh(shadowGeo, mat.fakeShadow);
+        baseShadow.rotation.x = -Math.PI / 2;
+        baseShadow.position.y = 0.03;
+        baseShadow.scale.setScalar(1.6);
+        group.add(baseShadow);
+
+        scene.add(group);
+        obstacles.push({ x: x, z: z, r: 0.75 * scale });
+      }
+
+      const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+      function addRock(x, z, sx, sy, sz, dark) {
+        const rock = new THREE.Mesh(rockGeo, dark ? mat.rockDark : mat.rock);
+        rock.position.set(x, sy * 0.55, z);
+        rock.scale.set(sx, sy, sz);
+        rock.rotation.set(0.3, x * 0.5, 0.2);
+        scene.add(rock);
+        obstacles.push({ x: x, z: z, r: Math.max(sx, sz) * 0.85 });
+      }
+
+      const bushGeo = new THREE.IcosahedronGeometry(0.75, 0);
+      const flowerGeo = new THREE.OctahedronGeometry(0.18, 0);
+      function addBush(x, z, scale, hasFlowers) {
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+        group.scale.setScalar(scale);
+
+        const b1 = new THREE.Mesh(bushGeo, mat.bush);
+        b1.position.set(0, 0.5, 0);
+        group.add(b1);
+
+        const b2 = new THREE.Mesh(bushGeo, mat.leaves2);
+        b2.position.set(0.55, 0.35, 0.25);
+        b2.scale.setScalar(0.72);
+        group.add(b2);
+
+        if (hasFlowers) {
+          const f1 = new THREE.Mesh(flowerGeo, mat.flowerYellow);
+          f1.position.set(-0.25, 0.95, 0.3);
+          group.add(f1);
+
+          const f2 = new THREE.Mesh(flowerGeo, mat.flowerPink);
+          f2.position.set(0.5, 0.78, 0.28);
+          group.add(f2);
+        }
+
+        scene.add(group);
+      }
+
+      const grassGeo = new THREE.ConeGeometry(0.14, 0.65, 4);
+      function addGrassTuft(x, z) {
+        const tuft = new THREE.Group();
+        tuft.position.set(x, 0, z);
+        for (let i = 0; i < 3; i++) {
+          const blade = new THREE.Mesh(grassGeo, mat.leaves2);
+          blade.position.set((i - 1) * 0.16, 0.3, (i % 2) * 0.12);
+          blade.rotation.z = (i - 1) * 0.22;
+          tuft.add(blade);
+        }
+        scene.add(tuft);
+      }
+
+      // Colocar árboles
+      const treeList = [
+        [-14, -14, 1.1], [-22, -4, 1.25], [-19, 12, 1.0], [-9, 21, 1.15],
+        [10, 20, 1.05], [22, 11, 1.2], [20, -10, 1.1], [11, -21, 1.25],
+        [-3, -24, 1.0], [-25, -20, 1.3], [26, -22, 1.15], [25, 24, 1.2],
+        [-26, 24, 1.1], [15, -2, 0.95], [-12, 4, 0.95]
+      ];
+      treeList.forEach(function (t) {
+        addTree(t[0], t[1], t[2]);
+      });
+
+      // Colocar piedras
+      const rockList = [
+        [-7, -10, 1.3, 0.9, 1.1, false],
+        [9, -8, 1.5, 1.0, 1.2, true],
+        [-16, 1, 1.2, 0.8, 1.0, true],
+        [14, 11, 1.4, 1.1, 1.3, false],
+        [-5, 15, 1.1, 0.75, 1.0, false],
+        [3, -17, 1.6, 1.1, 1.2, true],
+        [-21, 19, 1.5, 1.0, 1.4, false],
+        [21, -18, 1.3, 0.9, 1.1, true]
+      ];
+      rockList.forEach(function (r) {
+        addRock(r[0], r[1], r[2], r[3], r[4], r[5]);
+      });
+
+      // Colocar arbustos y flores
+      const bushList = [
+        [-11, -12, 1.0, true], [12, -11, 0.9, false], [17, 5, 1.1, true],
+        [-16, 8, 0.95, true], [-7, 18, 1.0, false], [7, 16, 1.1, true],
+        [-2, -14, 0.85, true], [19, -5, 0.9, false], [-20, -12, 1.05, true],
+        [4, 9, 0.8, true]
+      ];
+      bushList.forEach(function (b) {
+        addBush(b[0], b[1], b[2], b[3]);
+      });
+
+      // Colocar matas de pasto
+      const grassList = [
+        [-4, -4], [5, -3], [-6, 6], [8, 4], [-13, -3], [11, -15],
+        [-10, 12], [2, 14], [16, 16], [-18, -16], [18, -14], [-3, -20]
+      ];
+      grassList.forEach(function (g) {
+        addGrassTuft(g[0], g[1]);
+      });
+
+      // --- Construcción del Dinosaurio 3D Low Poly ---
+      function createDinosaur() {
+        const dino = new THREE.Group();
+
+        // Subgrupo visual para animar rebote e inclinación
+        const bodyGroup = new THREE.Group();
+        dino.add(bodyGroup);
+
+        // Torso
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.5), mat.dinoGreen);
+        torso.position.set(0, 1.25, 0);
+        bodyGroup.add(torso);
+
+        // Barriga clara
+        const belly = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.65, 1.25), mat.dinoBelly);
+        belly.position.set(0, 1.08, 0.16);
+        bodyGroup.add(belly);
+
+        // Cuello
+        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), mat.dinoGreen);
+        neck.position.set(0, 1.82, 0.58);
+        bodyGroup.add(neck);
+
+        // Cabeza
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 2.25, 0.82);
+        bodyGroup.add(headGroup);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.72, 1.15), mat.dinoGreen);
+        head.position.set(0, 0, 0.18);
+        headGroup.add(head);
+
+        // Mandíbula inferior
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.22, 0.9), mat.dinoBelly);
+        jaw.position.set(0, -0.35, 0.2);
+        headGroup.add(jaw);
+
+        // Ojos (izquierdo y derecho)
+        const eyeGeo = new THREE.BoxGeometry(0.12, 0.22, 0.22);
+        const pupilGeo = new THREE.BoxGeometry(0.06, 0.11, 0.11);
+
+        [-1, 1].forEach(function (side) {
+          const eye = new THREE.Mesh(eyeGeo, mat.eyeWhite);
+          eye.position.set(side * 0.45, 0.12, 0.35);
+          headGroup.add(eye);
+
+          const pupil = new THREE.Mesh(pupilGeo, mat.eyePupil);
+          pupil.position.set(side * 0.49, 0.12, 0.4);
+          headGroup.add(pupil);
+        });
+
+        // Cola articulada
+        const tailGroup = new THREE.Group();
+        tailGroup.position.set(0, 1.15, -0.75);
+        bodyGroup.add(tailGroup);
+
+        const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.9), mat.dinoGreen);
+        tail1.position.set(0, -0.05, -0.4);
+        tailGroup.add(tail1);
+
+        const tail2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.85), mat.dinoGreen);
+        tail2.position.set(0, -0.1, -1.15);
+        tailGroup.add(tail2);
+
+        // Placas dorsales (espinas características de dinosaurio)
+        const spikeGeo = new THREE.ConeGeometry(0.16, 0.34, 4);
+        const spikePositions = [
+          [0, 2.68, 0.85],
+          [0, 2.22, 0.42],
+          [0, 1.86, 0.05],
+          [0, 1.78, -0.42]
+        ];
+        spikePositions.forEach(function (pos) {
+          const spike = new THREE.Mesh(spikeGeo, mat.dinoSpike);
+          spike.position.set(pos[0], pos[1], pos[2]);
+          bodyGroup.add(spike);
+        });
+
+        const tailSpike = new THREE.Mesh(spikeGeo, mat.dinoSpike);
+        tailSpike.position.set(0, 0.36, -0.45);
+        tailSpike.scale.setScalar(0.8);
+        tailGroup.add(tailSpike);
+
+        // Brazos pequeños
+        const armGeo = new THREE.BoxGeometry(0.22, 0.45, 0.28);
+        const leftArm = new THREE.Mesh(armGeo, mat.dinoGreen);
+        leftArm.position.set(-0.62, 1.35, 0.55);
+        leftArm.rotation.x = 0.6;
+        bodyGroup.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, mat.dinoGreen);
+        rightArm.position.set(0.62, 1.35, 0.55);
+        rightArm.rotation.x = 0.6;
+        bodyGroup.add(rightArm);
+
+        // Piernas con pivote en la cadera para caminar
+        const legGeo = new THREE.BoxGeometry(0.36, 0.82, 0.42);
+        const footGeo = new THREE.BoxGeometry(0.42, 0.2, 0.62);
+
+        function createLeg(xOffset) {
+          const pivot = new THREE.Group();
+          pivot.position.set(xOffset, 0.85, -0.05);
+
+          const leg = new THREE.Mesh(legGeo, mat.dinoGreen);
+          leg.position.set(0, -0.38, 0);
+          pivot.add(leg);
+
+          const foot = new THREE.Mesh(footGeo, mat.dinoGreen);
+          foot.position.set(0, -0.75, 0.12);
+          pivot.add(foot);
+
+          dino.add(pivot);
+          return pivot;
+        }
+
+        const leftLeg = createLeg(-0.36);
+        const rightLeg = createLeg(0.36);
+
+        return {
+          root: dino,
+          bodyGroup: bodyGroup,
+          headGroup: headGroup,
+          tailGroup: tailGroup,
+          leftLeg: leftLeg,
+          rightLeg: rightLeg
+        };
+      }
+
+      const dino = createDinosaur();
+      scene.add(dino.root);
+
+      // Sombra falsa ligera debajo del dinosaurio (sin sombras dinámicas)
+      const dinoShadow = new THREE.Mesh(shadowGeo, mat.fakeShadow);
+      dinoShadow.rotation.x = -Math.PI / 2;
+      dinoShadow.position.y = 0.04;
+      dinoShadow.scale.setScalar(1.05);
+      scene.add(dinoShadow);
+
+      // --- Creación de los 5 huevos recolectables ---
+      const eggGeo = new THREE.SphereGeometry(0.5, 8, 6);
+      const spotGeo = new THREE.SphereGeometry(0.14, 6, 5);
+      const ringGeo = new THREE.RingGeometry(0.55, 0.78, 12);
+
+      const eggSpawnPoints = [
+        { x: 0, z: -10 },
+        { x: 14, z: -6 },
+        { x: -13, z: -6 },
+        { x: 11, z: 14 },
+        { x: -12, z: 15 }
+      ];
+
+      const eggs = [];
+      eggSpawnPoints.forEach(function (pt, index) {
+        const group = new THREE.Group();
+        group.position.set(pt.x, 0.65, pt.z);
+
+        const shell = new THREE.Mesh(eggGeo, mat.eggShell);
+        shell.scale.set(0.95, 1.32, 0.95);
+        group.add(shell);
+
+        const spotMat = index % 2 === 0 ? mat.eggSpot1 : mat.eggSpot2;
+        const spot1 = new THREE.Mesh(spotGeo, spotMat);
+        spot1.position.set(0.32, 0.16, 0.22);
+        group.add(spot1);
+
+        const spot2 = new THREE.Mesh(spotGeo, spotMat);
+        spot2.position.set(-0.28, -0.1, -0.25);
+        spot2.scale.setScalar(0.85);
+        group.add(spot2);
+
+        const ring = new THREE.Mesh(ringGeo, mat.eggRing);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = -0.58;
+        group.add(ring);
+
+        scene.add(group);
+        eggs.push({
+          mesh: group,
+          ring: ring,
+          baseX: pt.x,
+          baseZ: pt.z,
+          phase: index * 1.2,
+          collected: false
+        });
+      });
+
+      // --- Estado del juego ---
+      const state = {
+        vy: 0,
+        grounded: true,
+        walkTime: 0,
+        collectedCount: 0,
+        won: false,
+        facingAngle: Math.PI
+      };
+
+      const keys = Object.create(null);
+      const touchDir = { up: false, down: false, left: false, right: false };
+      let toastTimer = null;
+
+      function triggerJump() {
+        if (state.grounded && !state.won) {
+          state.vy = 10.5;
+          state.grounded = false;
+        }
+      }
+
+      function clearInputs() {
+        for (const k in keys) {
+          keys[k] = false;
+        }
+        touchDir.up = false;
+        touchDir.down = false;
+        touchDir.left = false;
+        touchDir.right = false;
+        document.querySelectorAll(".touch-btn.pressed").forEach(function (el) {
+          el.classList.remove("pressed");
+        });
+      }
+
+      function showToast(text) {
+        pickupToast.textContent = text;
+        pickupToast.classList.add("show");
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+        }
+        toastTimer = setTimeout(function () {
+          pickupToast.classList.remove("show");
+        }, 1200);
+      }
+
+      function resetGame() {
+        dino.root.position.set(0, 0, 4);
+        state.facingAngle = Math.PI;
+        dino.root.rotation.y = state.facingAngle;
+        state.vy = 0;
+        state.grounded = true;
+        state.walkTime = 0;
+        state.collectedCount = 0;
+        state.won = false;
+
+        dino.leftLeg.rotation.x = 0;
+        dino.rightLeg.rotation.x = 0;
+        dino.bodyGroup.position.y = 0;
+        dino.tailGroup.rotation.y = 0;
+
+        eggs.forEach(function (egg) {
+          egg.collected = false;
+          egg.mesh.visible = true;
+          egg.mesh.position.set(egg.baseX, 0.65, egg.baseZ);
+        });
+
+        eggCountEl.textContent = "0";
+        victoryOverlay.classList.remove("visible");
+        clearInputs();
+
+        // Posicionar cámara inmediatamente detrás del dinosaurio
+        camera.position.set(0, 7.5, 15.5);
+        camera.lookAt(0, 1.4, 4);
+
+        // Quitar foco del botón para que Espacio no lo vuelva a presionar
+        if (document.activeElement && document.activeElement.blur) {
+          document.activeElement.blur();
+        }
+      }
+
+      // --- Controles de teclado ---
+      const blockedKeys = {
+        ArrowUp: true,
+        ArrowDown: true,
+        ArrowLeft: true,
+        ArrowRight: true,
+        Space: true
+      };
+
+      window.addEventListener("keydown", function (e) {
+        if (blockedKeys[e.code]) {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+
+        if (e.code === "Space") {
+          triggerJump();
+        }
+      });
+
+      window.addEventListener("keyup", function (e) {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener("blur", clearInputs);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) clearInputs();
+      });
+
+      // --- Controles táctiles (multi-touch con Pointer Events) ---
+      function bindDirectionButton(id, dirKey) {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+
+        function setPressed(active, e) {
+          if (e) e.preventDefault();
+          touchDir[dirKey] = active;
+          btn.classList.toggle("pressed", active);
+        }
+
+        btn.addEventListener("pointerdown", function (e) {
+          if (btn.setPointerCapture) {
+            try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          setPressed(true, e);
+        });
+        btn.addEventListener("pointerup", function (e) { setPressed(false, e); });
+        btn.addEventListener("pointercancel", function (e) { setPressed(false, e); });
+        btn.addEventListener("lostpointercapture", function () { setPressed(false); });
+      }
+
+      bindDirectionButton("btn-up", "up");
+      bindDirectionButton("btn-down", "down");
+      bindDirectionButton("btn-left", "left");
+      bindDirectionButton("btn-right", "right");
+
+      const jumpBtn = document.getElementById("btn-jump");
+      if (jumpBtn) {
+        jumpBtn.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          jumpBtn.classList.add("pressed");
+          triggerJump();
+        });
+        jumpBtn.addEventListener("pointerup", function () { jumpBtn.classList.remove("pressed"); });
+        jumpBtn.addEventListener("pointercancel", function () { jumpBtn.classList.remove("pressed"); });
+      }
+
+      restartBtn.addEventListener("click", resetGame);
+      victoryRestartBtn.addEventListener("click", resetGame);
+
+      window.addEventListener("resize", function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- Funciones auxiliares ---
+      function shortestAngleDiff(current, target) {
+        let diff = (target - current + Math.PI) % (Math.PI * 2);
+        if (diff < 0) diff += Math.PI * 2;
+        return diff - Math.PI;
+      }
+
+      // --- Bucle principal ---
+      const MOVE_SPEED = 8.5;
+      const GRAVITY = 26;
+      const DINO_RADIUS = 0.85;
+      const COLLECT_DIST_SQ = 1.85 * 1.85;
+      const camTarget = new THREE.Vector3();
+      const camDesired = new THREE.Vector3();
+
+      let lastTime = performance.now();
+      let elapsed = 0;
+
+      resetGame();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        elapsed += dt;
+
+        // 1. Movimiento horizontal del dinosaurio
+        let moveX = 0;
+        let moveZ = 0;
+
+        if (!state.won) {
+          if (keys.KeyW || keys.ArrowUp || touchDir.up) moveZ -= 1;
+          if (keys.KeyS || keys.ArrowDown || touchDir.down) moveZ += 1;
+          if (keys.KeyA || keys.ArrowLeft || touchDir.left) moveX -= 1;
+          if (keys.KeyD || keys.ArrowRight || touchDir.right) moveX += 1;
+        }
+
+        const isMoving = moveX !== 0 || moveZ !== 0;
+
+        if (isMoving) {
+          const len = Math.hypot(moveX, moveZ);
+          moveX /= len;
+          moveZ /= len;
+
+          dino.root.position.x += moveX * MOVE_SPEED * dt;
+          dino.root.position.z += moveZ * MOVE_SPEED * dt;
+
+          // Rotación suave hacia la dirección de movimiento
+          const targetAngle = Math.atan2(moveX, moveZ);
+          state.facingAngle += shortestAngleDiff(state.facingAngle, targetAngle) * Math.min(1, dt * 12);
+          dino.root.rotation.y = state.facingAngle;
+        }
+
+        // Mantener dentro del valle
+        dino.root.position.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, dino.root.position.x));
+        dino.root.position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, dino.root.position.z));
+
+        // Colisiones simples 2D con árboles y rocas
+        for (let i = 0; i < obstacles.length; i++) {
+          const obs = obstacles[i];
+          const dx = dino.root.position.x - obs.x;
+          const dz = dino.root.position.z - obs.z;
+          const minDist = DINO_RADIUS + obs.r;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < minDist * minDist && distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            const push = minDist - dist;
+            dino.root.position.x += (dx / dist) * push;
+            dino.root.position.z += (dz / dist) * push;
+          }
+        }
+
+        // 2. Salto y gravedad simple
+        if (!state.grounded) {
+          state.vy -= GRAVITY * dt;
+          dino.root.position.y += state.vy * dt;
+          if (dino.root.position.y <= 0) {
+            dino.root.position.y = 0;
+            state.vy = 0;
+            state.grounded = true;
+          }
+        }
+
+        // 3. Animación al caminar / saltar / reposo
+        if (!state.grounded) {
+          dino.leftLeg.rotation.x = 0.45;
+          dino.rightLeg.rotation.x = -0.35;
+          dino.bodyGroup.position.y = 0.08;
+          dino.tailGroup.rotation.y = 0;
+        } else if (isMoving) {
+          state.walkTime += dt * 12;
+          const swing = Math.sin(state.walkTime);
+          dino.leftLeg.rotation.x = swing * 0.65;
+          dino.rightLeg.rotation.x = -swing * 0.65;
+          dino.bodyGroup.position.y = Math.abs(Math.cos(state.walkTime)) * 0.12;
+          dino.tailGroup.rotation.y = swing * 0.28;
+          dino.headGroup.rotation.z = swing * 0.05;
+        } else {
+          // Volver suavemente a postura neutral con respiración leve
+          const relax = Math.min(1, dt * 10);
+          dino.leftLeg.rotation.x *= (1 - relax);
+          dino.rightLeg.rotation.x *= (1 - relax);
+          dino.bodyGroup.position.y = Math.sin(elapsed * 2.5) * 0.03;
+          dino.tailGroup.rotation.y = Math.sin(elapsed * 2) * 0.08;
+          dino.headGroup.rotation.z *= (1 - relax);
+        }
+
+        // Actualizar sombra falsa del dinosaurio
+        dinoShadow.position.x = dino.root.position.x;
+        dinoShadow.position.z = dino.root.position.z;
+        const shadowScale = Math.max(0.5, 1.05 - dino.root.position.y * 0.16);
+        dinoShadow.scale.setScalar(shadowScale);
+
+        // 4. Animar y verificar recolección de huevos
+        for (let i = 0; i < eggs.length; i++) {
+          const egg = eggs[i];
+          if (egg.collected) continue;
+
+          egg.mesh.position.y = 0.68 + Math.sin(elapsed * 3 + egg.phase) * 0.14;
+          egg.mesh.rotation.y += dt * 1.4;
+          const pulse = 1 + Math.sin(elapsed * 4 + egg.phase) * 0.1;
+          egg.ring.scale.setScalar(pulse);
+
+          const dx = dino.root.position.x - egg.baseX;
+          const dz = dino.root.position.z - egg.baseZ;
+          if (dx * dx + dz * dz < COLLECT_DIST_SQ && dino.root.position.y < 2.2) {
+            egg.collected = true;
+            egg.mesh.visible = false;
+            state.collectedCount += 1;
+            eggCountEl.textContent = String(state.collectedCount);
+
+            if (state.collectedCount >= eggs.length) {
+              state.won = true;
+              victoryOverlay.classList.add("visible");
+            } else {
+              showToast("¡Huevo " + state.collectedCount + " de 5 recolectado!");
+            }
+          }
+        }
+
+        // 5. Cámara en tercera persona siguiendo al dinosaurio
+        camDesired.set(
+          dino.root.position.x,
+          dino.root.position.y + 7.5,
+          dino.root.position.z + 11.5
+        );
+        camera.position.lerp(camDesired, Math.min(1, dt * 6));
+
+        camTarget.set(
+          dino.root.position.x,
+          dino.root.position.y + 1.4,
+          dino.root.position.z
+        );
+        camera.lookAt(camTarget);
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
