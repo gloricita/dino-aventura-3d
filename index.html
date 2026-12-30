@@ -1956,7 +1956,8 @@
         if (!p.isOp(":")) throw new Err("Falta «:» al final de " + what, p.ln);
         p.p++; if (!p.done()) throw new Err("Después de «:» las instrucciones van en la línea de abajo", p.ln);
       }
-      function isElse(n) { const a = n.toks[0], b = n.toks[1]; return a.k === "id" && (a.v === "sino" || (a.v === "si" && b && b.k === "id" && b.v === "no")); }
+      function isElse(n) { const a = n.toks[0], b = n.toks[1]; const c = n.toks[2];
+        return a.k === "id" && (a.v === "sino" || (a.v === "si" && b && b.k === "id" && b.v === "no" && c && c.k === "op" && c.v === ":")); }
       function stmt(L, lines, st) {
         const p = new Parser(L.toks, L.ln), f = L.toks[0], s1 = L.toks[1];
         if (f.k === "id" && f.v === "repetir") {
