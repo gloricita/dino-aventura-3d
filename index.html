@@ -1825,7 +1825,15 @@
         obst.forEach(function (o) { const i = obstacles.indexOf(o); if (i >= 0) obstacles.splice(i, 1); }); obst.length = 0;
         lakes.length = 0; lavas.length = 0;
         for (let i = foods.length - 1; i >= 0; i--) if (foods[i].code) { scene.remove(foods[i].g); foods.splice(i, 1); }
-        bonusRivals.forEach(function (r) { scene.remove(r.d.root); scene.remove(r.ui); const i = rivals.indexOf(r); if (i >= 0) rivals.splice(i, 1); });
+        bonusRivals.forEach(function (r) {
+          scene.remove(r.d.root); scene.remove(r.ui); const i = rivals.indexOf(r); if (i >= 0) rivals.splice(i, 1);
+          [r.d.root, r.ui].forEach(function (o) {
+            o.traverse(function (m) {
+              if (m.geometry) m.geometry.dispose();
+              if (m.material) { if (m.material.map) m.material.map.dispose(); if (m.material.bumpMap) m.material.bumpMap.dispose(); m.material.dispose(); }
+            });
+          });
+        });
         bonusRivals.length = 0;
         codeCfg.speed = 1; codeCfg.jump = 1; player.root.scale.setScalar(1); setSky("dia");
         count = 0;
