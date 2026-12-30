@@ -156,6 +156,7 @@
           <li>🏆 Vence a los <b>3 dinos rivales</b>: muerde con 🦷 y ruge 🦖 para asustarlos.</li>
           <li>🍎🌿🐟🍗 Recoge comida y usa el <b>Menú</b> 🍽️ para alimentar a tu dino.</li>
           <li>🌋 Sube las montañas y el volcán… ¡pero cuidado con la lava y las erupciones!</li>
+          <li>🦕 Triceratops y Estegosaurios son tranquilos: si los muerdes, ¡se defienden! Si un rival te persigue, llévalo cerca de ellos.</li>
           <li>💻 Toca <b>Programar</b> para crear árboles, lagos, castillos y rivales ¡con código!</li>
           <li>⚠️ Si tu dino tiene hambre, ¡pierde vida!</li>
         </ul>
@@ -1036,6 +1037,183 @@
     const rivals = RIVAL_DEFS.map(makeRival);
 
     // =====================================================================
+    //  HERBÍVOROS: tranquilos, pero se defienden si los atacan
+    // =====================================================================
+    const herbs = (function () {
+      const sph = new THREE.SphereGeometry(1, 16, 12);
+      const KINDS = {
+        triceratops: { name: "Triceratops", art: "El", reach: 2.9, how: "sus cuernos", col: ["#8a7a52", "#5e5236", "#b5a57a"] },
+        estegosaurio: { name: "Estegosaurio", art: "El", reach: 3.4, how: "su cola de púas", col: ["#6f8f4e", "#465e30", "#9dba78"] }
+      };
+      const list = [], told = {};
+      function build(kind) {
+        const tri = kind === "triceratops", c = KINDS[kind].col;
+        const map = skinTexture(c[0], c[1], c[2], !tri);
+        const skin = new THREE.MeshStandardMaterial({ map: map, bumpMap: map, bumpScale: 0.03, roughness: 0.85, metalness: 0 });
+        const horn = new THREE.MeshStandardMaterial({ color: 0xf3e9cf, roughness: 0.5 });
+        const plate = new THREE.MeshStandardMaterial({ color: tri ? 0xb8673f : 0xd27a3a, roughness: 0.7 });
+        const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+        function m(geo, mat, parent, x, y, z, sx, sy, sz, rx, ry, rz) {
+          const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z);
+          o.scale.set(sx || 1, sy || 1, sz || 1); o.rotation.set(rx || 0, ry || 0, rz || 0); parent.add(o); return o;
+        }
+        m(sph, skin, body, 0, 1.55, 0, 0.95, 0.85, 1.6);
+        const head = new THREE.Group(); body.add(head);
+        if (tri) {
+          head.position.set(0, 1.55, 1.7);
+          m(sph, skin, head, 0, 0, 0.35, 0.5, 0.46, 0.7);
+          m(sph, skin, head, 0, -0.12, 0.95, 0.26, 0.26, 0.34);
+          m(new THREE.CylinderGeometry(1, 1, 0.12, 20), plate, head, 0, 0.42, -0.1, 0.95, 1, 0.95, 1.2);
+          [-1, 1].forEach(function (sd) {
+            m(new THREE.ConeGeometry(0.09, 0.8, 8), horn, head, sd * 0.22, 0.42, 0.55, 1, 1, 1, 1.0);
+            m(sph, eye, head, sd * 0.33, 0.14, 0.58, 0.07, 0.07, 0.07);
+          });
+          m(new THREE.ConeGeometry(0.08, 0.35, 8), horn, head, 0, 0.12, 1.08, 1, 1, 1, 0.5);
+        } else {
+          head.position.set(0, 1.05, 1.95);
+          m(sph, skin, body, 0, 1.2, 1.45, 0.38, 0.38, 0.7);
+          m(sph, skin, head, 0, 0, 0.3, 0.28, 0.26, 0.48);
+          [-1, 1].forEach(function (sd) { m(sph, eye, head, sd * 0.19, 0.07, 0.42, 0.06, 0.06, 0.06); });
+          for (let i = 0; i < 8; i++) {
+            const t = i / 7, z = 1.1 - t * 2.6, top = 1.55 + 0.85 * Math.sqrt(Math.max(0, 1 - (z / 1.6) * (z / 1.6)));
+            const s = 0.55 + Math.sin(t * Math.PI) * 0.6;
+            m(sph, plate, body, (i % 2 ? 1 : -1) * 0.13, top + 0.2 * s, z, 0.06, 0.42 * s, 0.36 * s);
+          }
+        }
+        const tail = new THREE.Group(); tail.position.set(0, 1.5, -1.45); tail.rotation.x = -0.2; body.add(tail);
+        m(new THREE.CylinderGeometry(0.05, 0.42, 1.9, 10).rotateX(-Math.PI / 2).translate(0, 0, -0.95), skin, tail, 0, 0, 0);
+        if (!tri) [-1, 1].forEach(function (sd) {
+          m(new THREE.ConeGeometry(0.07, 0.6, 6), horn, tail, sd * 0.2, 0.12, -1.45, 1, 1, 1, 0, 0, -sd * 1.1);
+          m(new THREE.ConeGeometry(0.07, 0.6, 6), horn, tail, sd * 0.18, 0.1, -1.75, 1, 1, 1, 0, 0, -sd * 1.1);
+        });
+        const legs = [];
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (p) {
+          const hip = new THREE.Group(); hip.position.set(p[0] * 0.55, 1.2, p[1] * 0.85); root.add(hip);
+          m(new THREE.CylinderGeometry(0.24, 0.19, 1.15, 10), skin, hip, 0, -0.6, 0);
+          m(sph, skin, hip, 0, -1.15, 0.06, 0.24, 0.1, 0.3);
+          legs.push(hip);
+        });
+        root.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+        return { root: root, body: body, head: head, tail: tail, legs: legs, skin: skin };
+      }
+      function okSpot(x, z) {
+        return !inLake(x, z, 3) && !inForest(x, z) && Math.hypot(x - VOLC.x, z - VOLC.z) > VOLC.R + 4 &&
+          terrainHeight(x, z) < 3.5 && Math.abs(x) < WORLD - 5 && Math.abs(z) < WORLD - 5;
+      }
+      function spot(x, z) {
+        for (let r = 0; r < 40; r += 2) for (let a = 0; a < 6.28; a += 0.4) {
+          const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (okSpot(px, pz)) return [px, pz];
+        }
+        return [x, z];
+      }
+      function add(kind, x, z, s, code) {
+        const d = build(kind); d.root.scale.setScalar(s); scene.add(d.root);
+        const h = { kind: kind, k: KINDS[kind], d: d, s: s, code: !!code, home: [x, z] };
+        reset(h); list.push(h); return h;
+      }
+      function reset(h) {
+        Object.assign(h, { x: h.home[0], z: h.home[1], facing: rand() * 6.28, tx: h.home[0], tz: h.home[1], wanderT: rr(0, 3),
+          walkT: 0, mode: "graze", modeT: 0, foe: null, cd: 0, flash: 0, swing: 0, kx: 0, kz: 0, moving: false });
+      }
+      const A = spot(-24, 34), B = spot(36, -16);
+      add("triceratops", A[0], A[1], 1.15); add("triceratops", A[0] + 4, A[1] + 3, 0.75);
+      add("estegosaurio", B[0], B[1], 1.05); add("estegosaurio", B[0] - 4, B[1] + 3, 0.7);
+
+      function foePos(f) { return f === P ? [P.x, P.z] : [f.x, f.z]; }
+      function defend(h, foe) {
+        h.mode = "defend"; h.modeT = 3; h.foe = foe;
+        Sound.roar(1.7 / h.s, 0.6);
+      }
+      function hit(h, f, nx, nz) {
+        h.swing = 0.45; Sound.hit();
+        if (f === P) {
+          damagePlayer(8, h, "¡" + h.k.art + " " + h.k.name + " se defendió con " + h.k.how + "! Los herbívoros son tranquilos: déjalos comer en paz.");
+          P.kx *= 1.6; P.kz *= 1.6;
+        } else {
+          f.hp -= 12; f.flash = 0.18; f.kx = nx * 12; f.kz = nz * 12; f.stun = Math.max(f.stun, 1.2);
+          if (!told[f.def.name]) { told[f.def.name] = true; toast("🛡️ ¡" + h.k.art + " " + h.k.name + " golpeó a " + f.def.name + "!", 2200); }
+          if (f.hp <= 0) defeatRival(f);
+        }
+      }
+      function update(dt) {
+        list.forEach(function (h) {
+          h.cd = Math.max(0, h.cd - dt); h.flash = Math.max(0, h.flash - dt); h.swing = Math.max(0, h.swing - dt); h.modeT -= dt;
+          h.d.skin.emissive.setHex(h.flash > 0 ? 0x664400 : 0x000000);
+          if (h.mode !== "defend" && h.cd <= 0) {
+            for (let i = 0; i < rivals.length; i++) {
+              const r = rivals[i];
+              if (r.mode === "chase" && Math.hypot(r.x - h.x, r.z - h.z) < 4 + 2.5 * h.s) { defend(h, r); break; }
+            }
+          }
+          if (h.foe && (game.over || (h.foe !== P && (h.foe.mode === "defeated" || h.foe.mode === "gone")))) { h.mode = "graze"; h.foe = null; }
+          let speed = 0, tx = h.tx, tz = h.tz;
+          if (h.mode === "defend") {
+            const fp = foePos(h.foe), dx = fp[0] - h.x, dz = fp[1] - h.z, dist = Math.hypot(dx, dz) || 1;
+            const tri = h.kind === "triceratops", ang = Math.atan2(dx, dz) + (tri ? 0 : Math.PI), reach = h.k.reach * h.s + 0.8;
+            h.facing += angleDiff(h.facing, ang) * Math.min(1, dt * 7);
+            if (tri && dist > reach - 0.6) { speed = 6.5; tx = fp[0]; tz = fp[1]; }
+            if (dist < reach && h.cd <= 0 && Math.abs(angleDiff(h.facing, ang)) < 0.7) { hit(h, h.foe, dx / dist, dz / dist); h.cd = 1.6; h.mode = "flee"; h.modeT = 2.2; }
+            else if (h.modeT <= 0) { h.mode = "flee"; h.modeT = 1.5; }
+          } else if (h.mode === "flee") {
+            const fp = foePos(h.foe); tx = h.x + (h.x - fp[0]); tz = h.z + (h.z - fp[1]); speed = 4.5;
+            if (h.modeT <= 0) { h.mode = "graze"; h.foe = null; h.wanderT = 0; }
+          } else {
+            h.wanderT -= dt;
+            if (h.wanderT <= 0) { h.wanderT = rr(4, 9); h.tx = h.home[0] + rr(-9, 9); h.tz = h.home[1] + rr(-9, 9); }
+            tx = h.tx; tz = h.tz; speed = Math.hypot(tx - h.x, tz - h.z) > 1.5 ? 1.3 : 0;
+          }
+          h.moving = speed > 0;
+          if (h.moving) {
+            if (h.mode !== "defend") h.facing += angleDiff(h.facing, Math.atan2(tx - h.x, tz - h.z)) * Math.min(1, dt * 4);
+            h.x += Math.sin(h.facing) * speed * dt; h.z += Math.cos(h.facing) * speed * dt;
+            h.walkT += dt * speed * 1.6 / h.s;
+          }
+          h.x += h.kx * dt; h.z += h.kz * dt;
+          const decay = Math.exp(-7 * dt); h.kx *= decay; h.kz *= decay;
+          pushOut(h, 1.1 * h.s);
+          const pdx = P.x - h.x, pdz = P.z - h.z, pd = Math.hypot(pdx, pdz), pr = 1.4 * h.s + 0.6;
+          if (pd < pr && pd > 1e-3) { P.x = h.x + pdx / pd * pr; P.z = h.z + pdz / pd * pr; }
+          const d = h.d, t = game.t + h.s * 7;
+          d.root.position.set(h.x, terrainHeight(h.x, h.z), h.z); d.root.rotation.y = h.facing;
+          d.legs.forEach(function (l, i) { l.rotation.x = h.moving ? Math.sin(h.walkT + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 : 0; });
+          d.head.rotation.x = h.mode === "graze" && !h.moving ? 0.35 + Math.sin(t * 2) * 0.12 : (h.swing > 0 && h.kind === "triceratops" ? -0.4 : 0);
+          d.tail.rotation.y = Math.sin(t * 1.5) * 0.15 + (h.swing > 0 && h.kind !== "triceratops" ? Math.sin(h.swing * 22) * 0.9 : 0);
+          d.body.position.y = h.moving ? Math.abs(Math.sin(h.walkT)) * 0.06 : 0;
+        });
+      }
+      function near(x, z, maxD) {
+        let best = null, bd = maxD;
+        list.forEach(function (h) { const dd = Math.hypot(h.x - x, h.z - z); if (dd < 2.4 + h.s * 1.8 && dd < bd) { best = h; bd = dd; } });
+        return best;
+      }
+      function bite(h) {
+        h.flash = 0.2; Sound.hit();
+        const dx = h.x - P.x, dz = h.z - P.z, dd = Math.hypot(dx, dz) || 1; h.kx = dx / dd * 4; h.kz = dz / dd * 4;
+        if (h.mode !== "defend") defend(h, P);
+        if (!told[h.kind]) { told[h.kind] = true; toast("🛡️ ¡" + h.k.art + " " + h.k.name + " se defiende con " + h.k.how + "! Los herbívoros no atacan si no los molestas.", 3000); }
+      }
+      function clearCode() {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const h = list[i]; if (!h.code) continue;
+          scene.remove(h.d.root);
+          h.d.root.traverse(function (o) {
+            if (o.isMesh) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); if (o.geometry !== sph) o.geometry.dispose(); }
+          });
+          list.splice(i, 1);
+        }
+      }
+      return {
+        list: list, update: update, near: near, bite: bite, clearCode: clearCode, KINDS: Object.keys(KINDS),
+        reset: function () { list.forEach(reset); },
+        addCode: function (kind, x, z, s) {
+          if (list.filter(function (h) { return h.code; }).length >= 8) throw new Error("Máximo 8 herbívoros creados con código.");
+          add(kind, x, z, s, true);
+        }
+      };
+    })();
+
+    // =====================================================================
     //  VOLCÁN: lava, humo y erupciones con rocas de lava
     // =====================================================================
     const volcano = (function () {
@@ -1176,6 +1354,7 @@
       eggs.forEach(function (e) { e.taken = false; e.g.visible = true; });
       foods.forEach(function (f) { f.taken = false; f.g.visible = true; f.respawn = 0; });
       rivals.forEach(resetRival);
+      herbs.reset();
       game.time = 0; game.over = false; game.shake = 0; game.hungerWarn = 0;
       volcano.reset();
       clearInputs();
@@ -1232,6 +1411,7 @@
       g.fillStyle = "#ff5a1f"; g.beginPath(); g.arc(mx(VOLC.x), mx(VOLC.z), VOLC.cr * k + 1, 0, 7); g.fill();
       const blink = Math.sin(game.t * 6) > -0.3;
       eggs.forEach(function (e) { if (!e.taken && blink) { g.fillStyle = "#ffe066"; g.beginPath(); g.arc(mx(e.x), mx(e.z), 3.5, 0, 7); g.fill(); g.strokeStyle = "#7a5a00"; g.stroke(); } });
+      herbs.list.forEach(function (h) { g.fillStyle = "#fff3c4"; g.beginPath(); g.arc(mx(h.x), mx(h.z), 2.8, 0, 7); g.fill(); });
       rivals.forEach(function (r) { if (r.mode !== "gone" && r.mode !== "defeated") { g.fillStyle = "#ff3b3b"; g.beginPath(); g.arc(mx(r.x), mx(r.z), 4, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.stroke(); } });
       let px = mx(P.x) - W / 2, pz = mx(P.z) - W / 2;
       const pd = Math.hypot(px, pz), pmax = W / 2 - 8;
@@ -1299,6 +1479,8 @@
         const dd = Math.hypot(r.x - P.x, r.z - P.z);
         if (dd < 2.7 + r.def.scale * 1.6 && dd < bestD) { best = r; bestD = dd; }
       });
+      const hb = herbs.near(P.x, P.z, bestD);
+      if (hb) { herbs.bite(hb); return; }
       if (!best) return;
       const dmg = 10 * (P.boosts.strength > 0 ? 2 : 1);
       best.hp -= dmg; best.flash = 0.18;
@@ -1835,6 +2017,7 @@
           });
         });
         bonusRivals.length = 0;
+        herbs.clearCode();
         codeCfg.speed = 1; codeCfg.jump = 1; player.root.scale.setScalar(1); setSky("dia");
         count = 0;
       }
@@ -2146,6 +2329,10 @@
           poner_comida: { p: ["tipo", "x", "z"], f: function (v) {
             const t = T(v.tipo, "la comida", "fruta", ["fruta", "hojas", "pescado", "carne"]), p = XZ(v, 6); codeWorld.addFood(t, p[0], p[1]);
           } },
+          crear_herbivoro: { p: ["tipo", "x", "z", "tamano"], f: function (v) {
+            const t = T(v.tipo, "el herbívoro", "triceratops", herbs.KINDS), p = XZ(v, 10);
+            herbs.addCode(t, p[0], p[1], N(v.tamano, "tamano", rr(0.8, 1.1), 0.4, 2));
+          } },
           crear_rival: { p: ["color", "nivel", "x", "z"], f: function (v) {
             const c = T(v.color, "el color", "morado", Object.keys(codeWorld.RCOL)), p = XZ(v, 0);
             const x = v.x === undefined ? clamp(P.x + rr(-6, 6), -LIM, LIM) : p[0], z = v.z === undefined ? clamp(P.z - 22, -LIM, LIM) : p[1];
@@ -2172,6 +2359,7 @@
         ["crear_lava(mi_x + 8, mi_z, 3)", "¡Lava caliente! Quita vida"],
         ['poner_comida("fruta", mi_x + 3, mi_z)', "fruta, hojas, pescado o carne"],
         ['crear_rival("morado", 2)', "Color y nivel (1 a 5)"],
+        ['crear_herbivoro("triceratops", mi_x + 8, mi_z)', "triceratops o estegosaurio: no atacan, pero se defienden"],
         ['cielo("noche")', "dia, atardecer o noche"],
         ["🦖 Poderes del dino"],
         ["tamano_dino(1.5)", "Tamaño (0.5 a 2.5)"],
@@ -2209,7 +2397,8 @@
         ["funcion", "🧩 Crea una funcion y úsala 2 veces", function (s) { return s.fnDef && s.fnCall >= 2; }],
         ["castillo", "🏰 Construye un castillo", function (s, f) { return f.castillo; }],
         ["noche", "🌙 Haz que sea de noche", function (s, f) { return f.noche; }],
-        ["rival", "🦖 Crea un rival con código y véncelo", function (s, f) { return f.rivalBeaten; }]
+        ["rival", "🦖 Crea un rival con código y véncelo", function (s, f) { return f.rivalBeaten; }],
+        ["manada", "🦕 Crea una manada de 3 herbívoros", function (s) { return (s.cmds.crear_herbivoro || 0) >= 3; }]
       ];
       let done = {};
       try { done = JSON.parse(localStorage.getItem("dinoRetos") || "{}") || {}; } catch (e) { done = {}; }
@@ -2324,6 +2513,7 @@
         volcano.update(dt);
         if (!game.over) codeWorld.update(dt);
         rivals.forEach(function (r) { updateRival(r, dt); });
+        herbs.update(dt);
         game.uiT -= dt;
         if (game.uiT <= 0) { game.uiT = 0.1; updateUI(false); }
       }
