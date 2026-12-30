@@ -1784,7 +1784,7 @@
         h = (h / 12 + terrainHeight(x, z)) / 2;
         const gm = new THREE.CircleGeometry(r, 32); discs.push(gm);
         const m = new THREE.Mesh(gm, material); m.rotation.x = -Math.PI / 2; m.position.set(x, h + 0.12, z); m.receiveShadow = true;
-        group.add(m); list.push({ x: x, z: z, r: r });
+        group.add(m); list.push({ x: x, z: z, r: r, y: h + 0.12 });
       }
       function skyTex(a, b, c) {
         const cv = document.createElement("canvas"); cv.width = 2; cv.height = 256;
@@ -1841,10 +1841,10 @@
       function update() {
         for (let i = 0; i < lavas.length; i++) {
           const l = lavas[i];
-          if (Math.hypot(P.x - l.x, P.z - l.z) < l.r && P.grounded) damagePlayer(10, l, "🔥 ¡Tu dino pisó la lava que programaste! Esquívala la próxima vez.");
+          if (Math.hypot(P.x - l.x, P.z - l.z) < l.r && P.grounded && terrainHeight(P.x, P.z) < l.y) damagePlayer(10, l, "🔥 ¡Tu dino pisó la lava que programaste! Esquívala la próxima vez.");
         }
       }
-      function inLake(x, z) { for (let i = 0; i < lakes.length; i++) { const l = lakes[i]; if (Math.hypot(x - l.x, z - l.z) < l.r) return true; } return false; }
+      function inLake(x, z) { for (let i = 0; i < lakes.length; i++) { const l = lakes[i]; if (Math.hypot(x - l.x, z - l.z) < l.r && terrainHeight(x, z) < l.y) return true; } return false; }
       return {
         flags: flags, clear: clear, update: update, inLake: inLake, setSky: setSky, addRival: addRival, addFood: addCodeFood, RCOL: RCOL,
         tree: function (t, x, z, s) { const g = new THREE.Group(); TREES[t](g); place(g, x, z, s, 0.55); },
