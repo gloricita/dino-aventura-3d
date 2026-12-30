@@ -1933,7 +1933,9 @@
           if (toks.length) lines.push({ ind: m.replace(/\t/g, "    ").length, toks: toks, ln: i + 1 });
         });
         const st = { i: 0 };
-        return block(lines, st, lines.length ? lines[0].ind : 0);
+        const prog = block(lines, st, lines.length ? lines[0].ind : 0);
+        if (st.i < lines.length) throw new Err("Esta línea tiene menos espacios al inicio que la primera línea del programa. Quita los espacios de la primera línea.", lines[st.i].ln);
+        return prog;
       }
       function block(lines, st, ind) {
         const out = [];
