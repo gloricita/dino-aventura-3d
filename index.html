@@ -1097,7 +1097,7 @@
       { icon: "🍉", name: "Coctel de frutas", cost: { fruta: 2 }, hunger: 22, hp: 12, boost: "speed", desc: "+22 comida · ⚡ corre más rápido" },
       { icon: "🐟", name: "Pescado del lago", cost: { pescado: 1 }, hunger: 30, hp: 10, boost: "jump", desc: "+30 comida · 🦘 súper salto" },
       { icon: "🍖", name: "Filete jurásico", cost: { carne: 1 }, hunger: 40, hp: 15, boost: "strength", desc: "+40 comida · 💪 mordida doble" },
-      { icon: "👑", name: "Banquete del Rey Rex", cost: { fruta: 1, hojas: 1, pescado: 1, carne: 1 }, hunger: 100, hp: 60, boost: "all", desc: "¡Todo lleno + todos los poderes!" }
+      { icon: "👑", name: "Banquete del Rey Rex", cost: { fruta: 1, hojas: 1, pescado: 1, carne: 1 }, hunger: 100, hp: 100, boost: "all", desc: "¡Todo lleno + todos los poderes!" }
     ];
     const BOOST_TIME = 20;
     const BOOST_LABEL = { speed: "⚡ Rápido", jump: "🦘 Salto", strength: "💪 Fuerza" };
@@ -1168,7 +1168,10 @@
       const blink = Math.sin(game.t * 6) > -0.3;
       eggs.forEach(function (e) { if (!e.taken && blink) { g.fillStyle = "#ffe066"; g.beginPath(); g.arc(mx(e.x), mx(e.z), 3.5, 0, 7); g.fill(); g.strokeStyle = "#7a5a00"; g.stroke(); } });
       rivals.forEach(function (r) { if (r.mode !== "gone" && r.mode !== "defeated") { g.fillStyle = "#ff3b3b"; g.beginPath(); g.arc(mx(r.x), mx(r.z), 4, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.stroke(); } });
-      g.save(); g.translate(mx(P.x), mx(P.z)); g.rotate(-P.facing + Math.PI);
+      let px = mx(P.x) - W / 2, pz = mx(P.z) - W / 2;
+      const pd = Math.hypot(px, pz), pmax = W / 2 - 8;
+      if (pd > pmax) { px *= pmax / pd; pz *= pmax / pd; }
+      g.save(); g.translate(W / 2 + px, W / 2 + pz); g.rotate(-P.facing + Math.PI);
       g.fillStyle = "#fff"; g.strokeStyle = "#1b4332"; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(0, -6); g.lineTo(4.5, 5); g.lineTo(-4.5, 5); g.closePath(); g.fill(); g.stroke(); g.restore();
     }
@@ -1201,7 +1204,7 @@
       toast("¡Ñam! " + dish.name + " " + dish.icon, 1500);
     }
     function openMenu() {
-      if (!game.running || game.over) return;
+      if (!game.running || game.over || game.paused) return;
       game.paused = true; clearInputs(); renderMenu(); $("food-menu").classList.add("visible");
     }
     function closeMenu() { $("food-menu").classList.remove("visible"); game.paused = false; }
@@ -1307,6 +1310,7 @@
     function bindAction(id, fn) {
       const b = $(id);
       b.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); b.classList.add("pressed"); fn(); });
+      b.addEventListener("click", function (e) { if (e.detail === 0) fn(); });
       ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { b.addEventListener(ev, function () { b.classList.remove("pressed"); }); });
     }
     bindAction("btn-jump", doJump); bindAction("btn-bite", doBite); bindAction("btn-roar", doRoar); bindAction("btn-eat", openMenu);
@@ -1401,7 +1405,7 @@
       const len = Math.hypot(mx, mz);
       if (len > 1) { mx /= len; mz /= len; }
       const ground = terrainHeight(P.x, P.z);
-      const inWater = ground < WATER_Y - 0.1;
+      const inWater = ground < WATER_Y - 0.1 && Math.hypot(P.x - LAKE.x, P.z - LAKE.z) < LAKE.r;
       P.moving = len > 0.08;
       if (P.moving) {
         const speed = 9 * (P.boosts.speed > 0 ? 1.5 : 1) * (inWater ? 0.6 : 1);
@@ -1575,6 +1579,10 @@
       }
       const portrait = window.innerWidth < window.innerHeight;
       camDesired.set(P.x, P.y + (portrait ? 11 : 8.5), P.z + (portrait ? 15 : 13));
+      for (let i = 1; i <= 4; i++) {
+        const t = i / 4, cz = P.z + (camDesired.z - P.z) * t;
+        camDesired.y = Math.max(camDesired.y, terrainHeight(P.x, cz) + 2 + 3 * t);
+      }
       camera.position.lerp(camDesired, Math.min(1, dt * 5));
       camTarget.set(P.x, P.y + 1.8, P.z - 1);
       if (game.shake > 0) {
