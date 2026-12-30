@@ -75,6 +75,32 @@
     .dish button:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
     #error-banner { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff3cd; border: 3px solid #d97706; color: #78350f; padding: 20px 24px; border-radius: 14px; max-width: 420px; text-align: center; z-index: 30; }
 
+    .code-card { max-width: 980px; text-align: left; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+    .code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .code-head h2 { margin: 0; font-size: 20px; }
+    #code-stars { font-weight: 800; color: #b7791f; white-space: nowrap; }
+    .code-body { display: flex; gap: 10px; min-height: 0; }
+    #code-input { flex: 1.3; min-width: 0; min-height: 340px; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; background: #102a1c; color: #e8f5e9; border: 3px solid #2e7d32; border-radius: 12px; padding: 10px; resize: none; tab-size: 4; white-space: pre; overflow: auto; }
+    #code-side { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .code-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+    .code-tabs button { flex: 1; border: 2px solid #2e7d32; background: #fff; color: #2e7d32; border-radius: 10px; padding: 6px 2px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .code-tabs button.active { background: #2e7d32; color: #fff; }
+    #code-list { overflow-y: auto; max-height: 340px; display: flex; flex-direction: column; gap: 6px; }
+    .cmd { text-align: left; border: 2px solid #b7e4c7; background: #f6fff8; border-radius: 10px; padding: 6px 8px; cursor: pointer; font-size: 12px; color: #374151; }
+    .cmd code { display: block; font: 700 13px ui-monospace, Menlo, Consolas, monospace; color: #1b4332; white-space: pre-wrap; }
+    .cmd.done { border-color: #f59e0b; background: #fff8e1; }
+    .tip { font-size: 12px; color: #4b5563; }
+    #code-out { font: 600 14px/1.35 Segoe UI, Roboto, sans-serif; border-radius: 10px; padding: 6px 10px; background: #f1f5f9; color: #334155; white-space: pre-wrap; }
+    #code-out.err { background: #fee2e2; color: #991b1b; } #code-out.ok { background: #dcfce7; color: #166534; }
+    .code-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+    .code-actions .btn { padding: 9px 12px; font-size: 15px; }
+    @media (max-width: 760px) {
+      .code-body { flex-direction: column; }
+      #code-input { flex: none; min-height: 0; height: 34vh; font-size: 14px; }
+      #code-list { max-height: 24vh; }
+      .code-card { padding: 10px; gap: 6px; }
+    }
+
     @media (hover: none), (pointer: coarse) {
       #joy-zone { display: block; }
       #controls-hint { display: none; }
@@ -100,6 +126,7 @@
       </div>
       <div id="hud-right">
         <div class="top-btns">
+          <button id="code-btn" class="icon-btn" type="button" aria-label="Programar">💻</button>
           <button id="music-btn" class="icon-btn" type="button" aria-label="Música">🎵</button>
           <button id="pause-btn" class="icon-btn" type="button" aria-label="Pausa">⏸️</button>
         </div>
@@ -109,7 +136,7 @@
 
     <div id="toast"></div>
     <div id="damage-flash"></div>
-    <div id="controls-hint">Mover: WASD/Flechas · Saltar: Espacio · Morder: F/Ctrl · Rugir: R · Comer: E</div>
+    <div id="controls-hint">Mover: WASD/Flechas · Saltar: Espacio · Morder: F/Ctrl · Rugir: R · Comer: E · Programar: C</div>
 
     <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
 
@@ -129,6 +156,7 @@
           <li>🏆 Vence a los <b>3 dinos rivales</b>: muerde con 🦷 y ruge 🦖 para asustarlos.</li>
           <li>🍎🌿🐟🍗 Recoge comida y usa el <b>Menú</b> 🍽️ para alimentar a tu dino.</li>
           <li>🌋 Sube las montañas y el volcán… ¡pero cuidado con la lava y las erupciones!</li>
+          <li>💻 Toca <b>Programar</b> para crear árboles, lagos, castillos y rivales ¡con código!</li>
           <li>⚠️ Si tu dino tiene hambre, ¡pierde vida!</li>
         </ul>
         <p><b>Elige la dificultad:</b></p>
@@ -171,6 +199,26 @@
         <h1>👑 ¡Victoria!</h1>
         <p id="victory-text">¡Eres el Rey del Valle!</p>
         <button id="victory-btn" class="btn" type="button">🔄 Jugar de nuevo</button>
+      </div>
+    </div>
+
+    <div id="code-panel" class="overlay">
+      <div class="card code-card">
+        <div class="code-head"><h2>💻 Programa tu mundo</h2><span id="code-stars">⭐ 0</span></div>
+        <div class="code-body">
+          <textarea id="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Tu código"></textarea>
+          <div id="code-side">
+            <div class="code-tabs"><button type="button" data-tab="cmds" class="active">📜 Comandos</button><button type="button" data-tab="retos">🏅 Retos</button><button type="button" data-tab="ejemplos">💡 Ejemplos</button></div>
+            <div id="code-list"></div>
+          </div>
+        </div>
+        <div id="code-out">Toca un comando para agregarlo y luego ▶ Ejecutar. Cada vez que ejecutas, tu programa vuelve a construir todo.</div>
+        <div class="code-actions">
+          <button id="code-indent" class="btn" type="button" title="Agregar 4 espacios">⇥ Espacios</button>
+          <button id="code-clear" class="btn red" type="button">🧹 Quitar creaciones</button>
+          <button id="code-close" class="btn orange" type="button">🎮 Volver</button>
+          <button id="code-run" class="btn" type="button">▶ Ejecutar</button>
+        </div>
       </div>
     </div>
 
@@ -972,7 +1020,7 @@
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false }));
       s.scale.set(4.6, 0.86, 1); s.renderOrder = 999; return s;
     }
-    const rivals = RIVAL_DEFS.map(function (def) {
+    function makeRival(def) {
       const d = createDino(def.colors);
       d.root.scale.setScalar(def.scale);
       scene.add(d.root);
@@ -984,7 +1032,8 @@
       fill.center.set(0, 0.5); fill.position.x = -1.25; fill.scale.set(2.5, 0.18, 1); fill.renderOrder = 999; ui.add(fill);
       scene.add(ui);
       return { def: def, d: d, ui: ui, fill: fill };
-    });
+    }
+    const rivals = RIVAL_DEFS.map(makeRival);
 
     // =====================================================================
     //  VOLCÁN: lava, humo y erupciones con rocas de lava
@@ -1095,7 +1144,7 @@
           p.s.material.opacity = Math.sin(f * Math.PI) * 0.75;
         });
       }
-      return { reset: reset, update: update, ambient: ambient };
+      return { reset: reset, update: update, ambient: ambient, lavaMat: lava.material };
     })();
 
     // =====================================================================
@@ -1126,20 +1175,22 @@
       });
       eggs.forEach(function (e) { e.taken = false; e.g.visible = true; });
       foods.forEach(function (f) { f.taken = false; f.g.visible = true; f.respawn = 0; });
-      rivals.forEach(function (r) {
-        const def = r.def;
-        Object.assign(r, {
-          x: def.home[0], z: def.home[1], facing: rand() * 6, hp: def.hp * game.diff.rivalHp, maxHp: def.hp * game.diff.rivalHp,
-          mode: "wander", stun: 0, attackCd: 0, jawT: 0, walkT: 0, flash: 0, deadT: 0, alerted: false, announced: false,
-          tx: def.home[0], tz: def.home[1], wanderT: 0, kx: 0, kz: 0, moving: false
-        });
-        r.d.root.visible = true; r.d.root.rotation.set(0, r.facing, 0); r.ui.visible = false;
-        r.d.skin.emissive.setHex(0x000000);
-      });
+      rivals.forEach(resetRival);
       game.time = 0; game.over = false; game.shake = 0; game.hungerWarn = 0;
       volcano.reset();
       clearInputs();
       updateUI(true);
+    }
+
+    function resetRival(r) {
+      const def = r.def;
+      Object.assign(r, {
+        x: def.home[0], z: def.home[1], facing: rand() * 6, hp: def.hp * game.diff.rivalHp, maxHp: def.hp * game.diff.rivalHp,
+        mode: "wander", stun: 0, attackCd: 0, jawT: 0, walkT: 0, flash: 0, deadT: 0, alerted: false, announced: false,
+        tx: def.home[0], tz: def.home[1], wanderT: 0, kx: 0, kz: 0, moving: false
+      });
+      r.d.root.visible = true; r.d.root.rotation.set(0, r.facing, 0); r.ui.visible = false;
+      r.d.skin.emissive.setHex(0x000000);
     }
 
     // =====================================================================
@@ -1237,7 +1288,7 @@
 
     function doJump() {
       if (!game.running || game.paused || game.over || !P.grounded) return;
-      P.vy = P.boosts.jump > 0 ? 15.5 : 11; P.grounded = false; Sound.jump();
+      P.vy = (P.boosts.jump > 0 ? 15.5 : 11) * Math.sqrt(codeCfg.jump); P.grounded = false; Sound.jump();
     }
     function doBite() {
       if (!game.running || game.paused || game.over || P.biteCd > 0) return;
@@ -1271,7 +1322,8 @@
     }
     function defeatRival(r) {
       r.mode = "defeated"; r.deadT = 0; r.ui.visible = false;
-      P.beaten++; P.hp = Math.min(100, P.hp + 30);
+      if (r.def.bonus) codeUI.rivalBeaten(); else P.beaten++;
+      P.hp = Math.min(100, P.hp + 30);
       Sound.roar(0.6, 1.4);
       toast("🏆 ¡Venciste a " + r.def.name + "! (+30 vida)", 2600);
       updateUI(true); checkVictory();
@@ -1294,7 +1346,7 @@
       setTimeout(function () { $("gameover-screen").classList.add("visible"); }, 600);
     }
     function checkVictory() {
-      if (P.eggs >= eggs.length && P.beaten >= rivals.length && !game.over) {
+      if (P.eggs >= eggs.length && P.beaten >= RIVAL_DEFS.length && !game.over) {
         game.over = true;
         Sound.win(); setTimeout(function () { Sound.roar(1.1, 1.4); }, 900);
         const m = Math.floor(game.time / 60), s = Math.floor(game.time % 60);
@@ -1305,6 +1357,8 @@
 
     const KEY_BLOCK = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1 };
     window.addEventListener("keydown", function (e) {
+      if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+      if ($("code-panel").classList.contains("visible")) { if (e.code === "Escape") codeUI.close(); return; }
       if (KEY_BLOCK[e.code] || (e.ctrlKey && /^(Key[WASDEFRP]|Arrow)/.test(e.code))) e.preventDefault();
       if (e.repeat) { keys[e.code] = true; return; }
       keys[e.code] = true;
@@ -1313,6 +1367,7 @@
       else if (e.code === "KeyR" || e.code === "KeyK") doRoar();
       else if (e.code === "KeyE") { if ($("food-menu").classList.contains("visible")) closeMenu(); else openMenu(); }
       else if (e.code === "Escape" || e.code === "KeyP") togglePause();
+      else if (e.code === "KeyC") codeUI.open();
     });
     window.addEventListener("keyup", function (e) { keys[e.code] = false; });
     window.addEventListener("blur", clearInputs);
@@ -1355,7 +1410,7 @@
 
     function togglePause() {
       if (!game.running || game.over) return;
-      if ($("food-menu").classList.contains("visible")) return;
+      if ($("food-menu").classList.contains("visible") || $("code-panel").classList.contains("visible")) return;
       game.paused = !game.paused; clearInputs();
       $("pause-screen").classList.toggle("visible", game.paused);
     }
@@ -1364,7 +1419,7 @@
     $("menu-close").addEventListener("click", closeMenu);
     $("music-btn").addEventListener("click", function () { const on = Sound.toggleMusic(); this.textContent = on ? "🎵" : "🔇"; this.blur(); });
     function restart() {
-      ["pause-screen", "gameover-screen", "victory-screen", "food-menu"].forEach(function (id) { $(id).classList.remove("visible"); });
+      ["pause-screen", "gameover-screen", "victory-screen", "food-menu", "code-panel"].forEach(function (id) { $(id).classList.remove("visible"); });
       resetGame(); game.paused = false; game.running = true;
       toast("¡Encuentra 5 huevos 🥚 y vence a 3 rivales 🏆!", 2800);
     }
@@ -1419,10 +1474,10 @@
       const len = Math.hypot(mx, mz);
       if (len > 1) { mx /= len; mz /= len; }
       const ground = terrainHeight(P.x, P.z);
-      const inWater = ground < WATER_Y - 0.1 && Math.hypot(P.x - LAKE.x, P.z - LAKE.z) < LAKE.r;
+      const inWater = (ground < WATER_Y - 0.1 && Math.hypot(P.x - LAKE.x, P.z - LAKE.z) < LAKE.r) || codeWorld.inLake(P.x, P.z);
       P.moving = len > 0.08;
       if (P.moving) {
-        const speed = 9 * (P.boosts.speed > 0 ? 1.5 : 1) * (inWater ? 0.6 : 1);
+        const speed = 9 * codeCfg.speed * (P.boosts.speed > 0 ? 1.5 : 1) * (inWater ? 0.6 : 1);
         P.x += mx * speed * dt; P.z += mz * speed * dt;
         P.facing += angleDiff(P.facing, Math.atan2(mx, mz)) * Math.min(1, dt * 12);
         P.walkT += dt * 11 * Math.min(1, len) * (P.boosts.speed > 0 ? 1.3 : 1);
@@ -1611,6 +1666,638 @@
       fadeU.uFadeA.value.set(P.x, P.y, P.z); fadeU.uFadeB.value.copy(camera.position);
     }
 
+    // =====================================================================
+    //  PROGRAMA TU MUNDO: mini lenguaje en español para niños
+    // =====================================================================
+    function norm(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    const codeCfg = { speed: 1, jump: 1 };
+    const codeWorld = (function () {
+      const group = new THREE.Group(); scene.add(group);
+      const lakes = [], lavas = [], obst = [], bonusRivals = [], discs = [];
+      const MAX = 400;
+      let count = 0;
+      const flags = {};
+      const G = {}, M = {};
+      function geo(k, make) { return G[k] || (G[k] = make()); }
+      function mat(k, make) { return M[k] || (M[k] = make()); }
+      function lam(c, map) { return new THREE.MeshLambertMaterial({ color: c, map: map || null }); }
+      function part(g, gm, m, x, y, z, rx, ry, rz) {
+        const o = new THREE.Mesh(gm, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0);
+        o.castShadow = true; o.receiveShadow = true; g.add(o); return o;
+      }
+      function use() { if (count >= MAX) throw new Error("¡El mundo está lleno! Máximo " + MAX + " cosas por programa."); count++; }
+      function place(g, x, z, s, r) {
+        use();
+        g.position.set(x, terrainHeight(x, z) - 0.05, z); g.rotation.y = rand() * 6.28; g.scale.setScalar(s);
+        group.add(g);
+        if (r) { const o = { x: x, z: z, r: r * s }; obstacles.push(o); obst.push(o); }
+      }
+      const bark = function () { return mat("bark", function () { return lam(0x7a5232, tex.bark); }); };
+      const trunk = function () { return geo("trunk", function () { return new THREE.CylinderGeometry(0.22, 0.38, 3, 7).translate(0, 1.5, 0); }); };
+      const TREES = {
+        pino: function (g) {
+          const m = mat("pino", function () { return lam(0x2f6b3a, tex.leaf); });
+          part(g, trunk(), bark());
+          part(g, geo("pc1", function () { return new THREE.ConeGeometry(2.3, 3.2, 9).translate(0, 3.6, 0); }), m);
+          part(g, geo("pc2", function () { return new THREE.ConeGeometry(1.7, 2.8, 9).translate(0, 5.3, 0); }), m);
+          part(g, geo("pc3", function () { return new THREE.ConeGeometry(1.1, 2.2, 9).translate(0, 6.8, 0); }), m);
+        },
+        roble: function (g, c) {
+          const m = mat("hoja" + (c || 0x4c9a3b), function () { return lam(c || 0x4c9a3b, tex.leaf); });
+          part(g, trunk(), bark());
+          part(g, geo("rb1", function () { return new THREE.SphereGeometry(2.1, 12, 9).translate(0, 4.6, 0); }), m);
+          part(g, geo("rb2", function () { return new THREE.SphereGeometry(1.5, 10, 8).translate(1.3, 4, 0.5); }), m);
+          part(g, geo("rb3", function () { return new THREE.SphereGeometry(1.4, 10, 8).translate(-1.2, 4.2, -0.6); }), m);
+        },
+        cerezo: function (g) { TREES.roble(g, 0xff9ec7); },
+        palmera: function (g) {
+          const m = mat("palma", function () { return lam(0x5fae46, tex.leaf); });
+          part(g, geo("ptr", function () { return new THREE.CylinderGeometry(0.16, 0.3, 6, 7).translate(0, 3, 0); }), bark(), 0, 0, 0, 0, 0, 0.12);
+          const top = new THREE.Group(); top.position.set(0.36, 5.9, 0); g.add(top);
+          for (let i = 0; i < 7; i++) {
+            const p = new THREE.Group(); p.rotation.y = i / 7 * Math.PI * 2; top.add(p);
+            part(p, geo("pleaf", function () { return new THREE.BoxGeometry(3, 0.08, 0.7).translate(1.5, 0, 0); }), m, 0, 0, 0, 0, 0, -0.35);
+          }
+          const coco = mat("coco", function () { return lam(0x6b4423); });
+          for (let i = 0; i < 3; i++) part(top, geo("coco", function () { return new THREE.SphereGeometry(0.22, 8, 6); }), coco, Math.cos(i * 2.1) * 0.35, -0.35, Math.sin(i * 2.1) * 0.35);
+        },
+        cactus: function (g) {
+          const m = mat("cactus", function () { return lam(0x3f9142, tex.leaf); });
+          part(g, geo("cac", function () { return new THREE.CylinderGeometry(0.45, 0.5, 3.4, 9).translate(0, 1.7, 0); }), m);
+          part(g, geo("cac2", function () { return new THREE.CylinderGeometry(0.28, 0.3, 1.4, 8).translate(0, 0.7, 0); }), m, 0.75, 1.4, 0, 0, 0, 0);
+          part(g, geo("cac2"), m, -0.75, 1.8, 0);
+          part(g, geo("cac3", function () { return new THREE.CylinderGeometry(0.28, 0.28, 0.8, 8).rotateZ(Math.PI / 2); }), m, 0.5, 1.4, 0);
+          part(g, geo("cac3"), m, -0.5, 1.8, 0);
+        },
+        hongo: function (g) {
+          part(g, geo("hst", function () { return new THREE.CylinderGeometry(0.4, 0.55, 2, 10).translate(0, 1, 0); }), mat("hst", function () { return lam(0xf3ead2); }));
+          part(g, geo("hcap", function () { return new THREE.SphereGeometry(1.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.9, 0); }), mat("hcap", function () { return lam(0xe53935); }));
+          const w = mat("hdot", function () { return lam(0xffffff); });
+          for (let i = 0; i < 6; i++) { const a = i * 1.05; part(g, geo("hdot", function () { return new THREE.SphereGeometry(0.22, 6, 5); }), w, Math.cos(a) * 1.05, 2.9, Math.sin(a) * 1.05); }
+        }
+      };
+      const BUILD = {
+        casa: function (g) {
+          part(g, geo("cw", function () { return new THREE.BoxGeometry(4, 3, 4).translate(0, 1.5, 0); }), mat("wood", function () { return lam(0xd9b38c, tex.bark); }));
+          part(g, geo("cr", function () { return new THREE.ConeGeometry(3.4, 2.2, 4).rotateY(Math.PI / 4).translate(0, 4.1, 0); }), mat("roof", function () { return lam(0xc0392b); }));
+          part(g, geo("cd", function () { return new THREE.BoxGeometry(0.9, 1.7, 0.1).translate(0, 0.85, 2.02); }), mat("door", function () { return lam(0x5d3a1a); }));
+          part(g, geo("cwin", function () { return new THREE.BoxGeometry(0.8, 0.8, 0.1); }), mat("win", function () { return lam(0xffe082); }), 1.2, 1.9, 2.02);
+          return 2.8;
+        },
+        torre: function (g) {
+          part(g, geo("tw", function () { return new THREE.CylinderGeometry(1.6, 1.8, 7, 10).translate(0, 3.5, 0); }), mat("stone", function () { return lam(0xb0aaa0, tex.rock); }));
+          part(g, geo("tr", function () { return new THREE.ConeGeometry(2.1, 2.6, 10).translate(0, 8.3, 0); }), mat("troof", function () { return lam(0x3b78d8); }));
+          return 1.9;
+        },
+        piramide: function (g) {
+          part(g, geo("py", function () { return new THREE.ConeGeometry(4.6, 5, 4).translate(0, 2.5, 0); }), mat("sand", function () { return lam(0xe0c27a, tex.rock); }));
+          return 3.2;
+        },
+        castillo: function (g) {
+          const st = mat("stone", function () { return lam(0xb0aaa0, tex.rock); });
+          [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(function (p) { const t = new THREE.Group(); t.position.set(p[0], 0, p[1]); t.scale.setScalar(0.7); BUILD.torre(t); g.add(t); });
+          part(g, geo("wall", function () { return new THREE.BoxGeometry(8, 3, 0.8).translate(0, 1.5, 0); }), st, 0, 0, -4);
+          part(g, geo("wall"), st, 0, 0, 4);
+          part(g, geo("wall"), st, -4, 0, 0, 0, Math.PI / 2, 0);
+          part(g, geo("wall"), st, 4, 0, 0, 0, Math.PI / 2, 0);
+          part(g, geo("keep", function () { return new THREE.BoxGeometry(3.4, 5.5, 3.4).translate(0, 2.75, 0); }), st);
+          part(g, geo("flag", function () { return new THREE.BoxGeometry(1.2, 0.7, 0.05).translate(0.6, 6.6, 0); }), mat("flag", function () { return lam(0xffb703); }));
+          return 5.2;
+        },
+        cristal: function (g) {
+          part(g, geo("cry", function () { return new THREE.OctahedronGeometry(1.2, 0).scale(1, 1.6, 1).translate(0, 2.2, 0); }),
+            mat("cry", function () { return new THREE.MeshPhongMaterial({ color: 0x66e0ff, emissive: 0x0b6f8a, shininess: 120, flatShading: true }); }));
+          return 0.9;
+        },
+        arcoiris: function (g) {
+          [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa].forEach(function (c, i) {
+            const o = part(g, geo("arc" + i, function () { return new THREE.TorusGeometry(7 - i * 0.45, 0.24, 6, 40, Math.PI); }),
+              mat("arc" + c, function () { return new THREE.MeshBasicMaterial({ color: c }); }));
+            o.castShadow = false;
+          });
+          return 0;
+        }
+      };
+      function disc(x, z, r, material, list) {
+        use();
+        let h = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; h += terrainHeight(x + Math.cos(a) * r * 0.7, z + Math.sin(a) * r * 0.7); }
+        h = (h / 12 + terrainHeight(x, z)) / 2;
+        const gm = new THREE.CircleGeometry(r, 32); discs.push(gm);
+        const m = new THREE.Mesh(gm, material); m.rotation.x = -Math.PI / 2; m.position.set(x, h + 0.12, z); m.receiveShadow = true;
+        group.add(m); list.push({ x: x, z: z, r: r });
+      }
+      function skyTex(a, b, c) {
+        const cv = document.createElement("canvas"); cv.width = 2; cv.height = 256;
+        const g = cv.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+        gr.addColorStop(0, a); gr.addColorStop(0.55, b); gr.addColorStop(1, c); g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+        return new THREE.CanvasTexture(cv);
+      }
+      const SKY = {
+        dia: { bg: scene.background, fog: HORIZON, hemi: hemi.intensity, sun: sun.intensity, col: sun.color.getHex() },
+        atardecer: { bg: skyTex("#3a2a6b", "#e86f51", "#ffc27a"), fog: 0xf0a47a, hemi: 0.55, sun: 0.8, col: 0xffa36b },
+        noche: { bg: skyTex("#050a1f", "#14214a", "#2c3d6b"), fog: 0x1a2445, hemi: 0.32, sun: 0.3, col: 0x9fb4ff }
+      };
+      function setSky(k) {
+        const s = SKY[k]; scene.background = s.bg; scene.fog.color.setHex(s.fog); hemi.intensity = s.hem || s.hemi; sun.intensity = s.sun; sun.color.setHex(s.col);
+      }
+      function resetRivalState(r) { resetRival(r); }
+      const RCOL = {
+        rojo: ["#d32f2f", "#6a0f0f", "#ff8a80"], azul: ["#3b78d8", "#173f8a", "#86b4ff"], verde: ["#43a047", "#1b5e20", "#a5d6a7"],
+        morado: ["#8e44ad", "#4a148c", "#d1a3ff"], amarillo: ["#fbc02d", "#8d6e00", "#fff59d"], rosa: ["#ec6fa8", "#8a1c4f", "#ffc1dc"],
+        negro: ["#3a3a44", "#111114", "#7a7a88"], naranja: ["#f08a24", "#8a4300", "#ffc067"], blanco: ["#eeeeee", "#9e9e9e", "#ffffff"]
+      };
+      function addRival(color, lvl, x, z) {
+        if (bonusRivals.length >= 5) throw new Error("Máximo 5 rivales creados con código.");
+        use();
+        const c = RCOL[color];
+        const def = { name: "Rival " + color.charAt(0).toUpperCase() + color.slice(1), lvl: lvl, home: [x, z], scale: 0.95 + lvl * 0.12, hp: 40 + lvl * 25,
+          dmg: 5 + lvl * 2.5, speed: 5.6 + lvl * 0.45, rate: 1.6 - lvl * 0.08, bonus: true,
+          colors: { base: c[0], dark: c[1], light: c[2], belly: "#f3ead2", spike: 0x222222, eye: 0xffeb3b } };
+        const r = makeRival(def); rivals.push(r); bonusRivals.push(r); resetRivalState(r);
+      }
+      function addCodeFood(type, x, z) {
+        use(); addFood(type, x, z);
+        const f = foods[foods.length - 1]; f.code = true; f.y = terrainHeight(x, z); f.g.position.y = f.y;
+      }
+      function clear() {
+        while (group.children.length) group.remove(group.children[0]);
+        discs.forEach(function (g) { g.dispose(); }); discs.length = 0;
+        obst.forEach(function (o) { const i = obstacles.indexOf(o); if (i >= 0) obstacles.splice(i, 1); }); obst.length = 0;
+        lakes.length = 0; lavas.length = 0;
+        for (let i = foods.length - 1; i >= 0; i--) if (foods[i].code) { scene.remove(foods[i].g); foods.splice(i, 1); }
+        bonusRivals.forEach(function (r) { scene.remove(r.d.root); scene.remove(r.ui); const i = rivals.indexOf(r); if (i >= 0) rivals.splice(i, 1); });
+        bonusRivals.length = 0;
+        codeCfg.speed = 1; codeCfg.jump = 1; player.root.scale.setScalar(1); setSky("dia");
+        count = 0;
+      }
+      function update() {
+        for (let i = 0; i < lavas.length; i++) {
+          const l = lavas[i];
+          if (Math.hypot(P.x - l.x, P.z - l.z) < l.r && P.grounded) damagePlayer(10, l, "🔥 ¡Tu dino pisó la lava que programaste! Esquívala la próxima vez.");
+        }
+      }
+      function inLake(x, z) { for (let i = 0; i < lakes.length; i++) { const l = lakes[i]; if (Math.hypot(x - l.x, z - l.z) < l.r) return true; } return false; }
+      return {
+        flags: flags, clear: clear, update: update, inLake: inLake, setSky: setSky, addRival: addRival, addFood: addCodeFood, RCOL: RCOL,
+        tree: function (t, x, z, s) { const g = new THREE.Group(); TREES[t](g); place(g, x, z, s, 0.55); },
+        build: function (t, x, z, s) { const g = new THREE.Group(); const r = BUILD[t](g); place(g, x, z, s, r); if (t === "arcoiris") g.rotation.y = 0; },
+        lake: function (x, z, r) { disc(x, z, r, water.material, lakes); },
+        lava: function (x, z, r) { disc(x, z, r, volcano.lavaMat, lavas); },
+        TREES: Object.keys(TREES), BUILD: Object.keys(BUILD)
+      };
+    })();
+
+    const DinoCode = (function () {
+      function Err(msg, line) { this.msg = msg; this.line = line; }
+      function tokenize(text, ln) {
+        const t = []; let i = 0;
+        while (i < text.length) {
+          const c = text[i];
+          if (c === " " || c === "\t") { i++; continue; }
+          if (c === "#") break;
+          if (/[0-9]/.test(c) || (c === "." && /[0-9]/.test(text[i + 1] || ""))) {
+            let j = i; while (j < text.length && /[0-9.]/.test(text[j])) j++;
+            const v = Number(text.slice(i, j)); if (isNaN(v)) throw new Err("El número «" + text.slice(i, j) + "» está mal escrito", ln);
+            t.push({ k: "num", v: v }); i = j; continue;
+          }
+          if (c === '"' || c === "'") {
+            const j = text.indexOf(c, i + 1); if (j < 0) throw new Err("Falta cerrar las comillas " + c, ln);
+            t.push({ k: "str", v: text.slice(i + 1, j) }); i = j + 1; continue;
+          }
+          if (/[a-zA-Z_\u00C0-\u017F]/.test(c)) {
+            let j = i; while (j < text.length && /[a-zA-Z0-9_\u00C0-\u017F]/.test(text[j])) j++;
+            t.push({ k: "id", v: norm(text.slice(i, j)) }); i = j; continue;
+          }
+          const two = text.substr(i, 2);
+          if (two === "==" || two === "!=" || two === "<=" || two === ">=") { t.push({ k: "op", v: two }); i += 2; continue; }
+          if ("+-*/%<>=(),:".indexOf(c) >= 0) { t.push({ k: "op", v: c }); i++; continue; }
+          throw new Err("No entiendo el símbolo «" + c + "»", ln);
+        }
+        return t;
+      }
+      const BIN = { o: 1, y: 2, "==": 4, "!=": 4, "<": 4, ">": 4, "<=": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "%": 6 };
+      function Parser(t, ln) { this.t = t; this.p = 0; this.ln = ln; }
+      Parser.prototype = {
+        peek: function (o) { return this.t[this.p + (o || 0)]; },
+        isOp: function (v) { const x = this.peek(); return !!x && x.k === "op" && x.v === v; },
+        isId: function (v) { const x = this.peek(); return !!x && x.k === "id" && x.v === v; },
+        done: function () { return this.p >= this.t.length; },
+        need: function (v, msg) { if (!this.isOp(v)) throw new Err(msg, this.ln); this.p++; },
+        expr: function (minP) {
+          let left = this.unary();
+          for (;;) {
+            const x = this.peek(); if (!x) break;
+            const op = x.k === "op" || (x.k === "id" && (x.v === "y" || x.v === "o")) ? x.v : null;
+            const pr = op !== null && BIN.hasOwnProperty(op) ? BIN[op] : 0;
+            if (!pr || pr <= (minP || 0)) break;
+            this.p++;
+            left = { k: "bin", op: op, a: left, b: this.expr(pr) };
+          }
+          return left;
+        },
+        unary: function () {
+          if (this.isOp("-")) { this.p++; return { k: "neg", a: this.unary() }; }
+          if (this.isId("no")) { this.p++; return { k: "not", a: this.expr(3) }; }
+          const x = this.peek();
+          if (!x) throw new Err("Falta un valor al final de la línea", this.ln);
+          this.p++;
+          if (x.k === "num" || x.k === "str") return { k: "lit", v: x.v };
+          if (x.k === "op" && x.v === "(") { const e = this.expr(); this.need(")", "Falta cerrar el paréntesis «)»"); return e; }
+          if (x.k === "id") {
+            if (x.v === "verdadero") return { k: "lit", v: true };
+            if (x.v === "falso") return { k: "lit", v: false };
+            if (this.isOp("(")) { this.p++; return { k: "call", name: x.v, args: this.args() }; }
+            return { k: "var", name: x.v };
+          }
+          throw new Err("No esperaba «" + x.v + "» aquí", this.ln);
+        },
+        args: function () {
+          const out = [];
+          if (this.isOp(")")) { this.p++; return out; }
+          for (;;) {
+            let name = null; const a = this.peek(), b = this.peek(1);
+            if (a && a.k === "id" && b && b.k === "op" && (b.v === ":" || b.v === "=")) { name = a.v; this.p += 2; }
+            out.push({ name: name, e: this.expr() });
+            if (this.isOp(",")) { this.p++; continue; }
+            this.need(")", "Falta cerrar el paréntesis «)» o una coma «,» entre los valores");
+            return out;
+          }
+        }
+      };
+      function parse(src) {
+        src = src.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\u00A0/g, " ");
+        const lines = [];
+        src.split("\n").forEach(function (raw, i) {
+          const m = raw.match(/^[ \t]*/)[0];
+          const toks = tokenize(raw.slice(m.length), i + 1);
+          if (toks.length) lines.push({ ind: m.replace(/\t/g, "    ").length, toks: toks, ln: i + 1 });
+        });
+        const st = { i: 0 };
+        return block(lines, st, lines.length ? lines[0].ind : 0);
+      }
+      function block(lines, st, ind) {
+        const out = [];
+        while (st.i < lines.length) {
+          const L = lines[st.i];
+          if (L.ind < ind) break;
+          if (L.ind > ind) throw new Err("Esta línea tiene espacios de más al inicio. Los espacios solo van debajo de repetir, si o funcion.", L.ln);
+          st.i++; out.push(stmt(L, lines, st));
+        }
+        return out;
+      }
+      function sub(L, lines, st) {
+        const n = lines[st.i];
+        if (!n || n.ind <= L.ind) throw new Err("Después de «:» escribe las instrucciones en las líneas de abajo, con 4 espacios al inicio (botón ⇥).", L.ln);
+        return block(lines, st, n.ind);
+      }
+      function colon(p, what) {
+        if (!p.isOp(":")) throw new Err("Falta «:» al final de " + what, p.ln);
+        p.p++; if (!p.done()) throw new Err("Después de «:» las instrucciones van en la línea de abajo", p.ln);
+      }
+      function isElse(n) { const a = n.toks[0], b = n.toks[1]; return a.k === "id" && (a.v === "sino" || (a.v === "si" && b && b.k === "id" && b.v === "no")); }
+      function stmt(L, lines, st) {
+        const p = new Parser(L.toks, L.ln), f = L.toks[0], s1 = L.toks[1];
+        if (f.k === "id" && f.v === "repetir") {
+          p.p++; const n = p.expr(); if (p.isId("veces")) p.p++;
+          colon(p, "repetir"); return { k: "rep", n: n, body: sub(L, lines, st), ln: L.ln };
+        }
+        if (isElse(L)) throw new Err("«si no» debe ir justo debajo de un bloque «si», con los mismos espacios", L.ln);
+        if (f.k === "id" && f.v === "si") {
+          p.p++; const c = p.expr();
+          if (p.isOp("=")) throw new Err("Para comparar usa «==» (dos signos igual)", L.ln);
+          colon(p, "si");
+          const s = { k: "if", c: c, body: sub(L, lines, st), els: null, ln: L.ln };
+          const n = lines[st.i];
+          if (n && n.ind === L.ind && isElse(n)) {
+            st.i++; const q = new Parser(n.toks, n.ln); q.p = n.toks[0].v === "sino" ? 1 : 2;
+            colon(q, "si no"); s.els = sub(n, lines, st);
+          }
+          return s;
+        }
+        if (f.k === "id" && f.v === "funcion") {
+          p.p++; const nm = p.peek();
+          if (!nm || nm.k !== "id") throw new Err("Escribe el nombre de la función. Ejemplo: funcion jardin:", L.ln);
+          p.p++; if (p.isOp("(")) { p.p++; p.need(")", "Las funciones se escriben así: funcion jardin:"); }
+          colon(p, "funcion"); return { k: "fn", name: nm.v, body: sub(L, lines, st), ln: L.ln };
+        }
+        if (f.k === "id" && s1 && s1.k === "op" && s1.v === "=") {
+          p.p = 2; const e = p.expr(); if (!p.done()) throw new Err("Sobra algo al final de la línea", L.ln);
+          return { k: "set", name: f.v, e: e, ln: L.ln };
+        }
+        const e = p.expr();
+        if (!p.done()) throw new Err(p.isOp(":") ? "No entiendo esta línea. ¿Querías usar repetir, si o funcion?" : "Sobra algo al final de la línea. ¿Falta una coma o un paréntesis?", L.ln);
+        if (e.k !== "call") throw new Err(e.k === "var" ? "«" + e.name + "» solo no hace nada. Si es un comando, ponle paréntesis: " + e.name + "()" : "Esta línea calcula algo pero no lo usa", L.ln);
+        return { k: "do", e: e, ln: L.ln };
+      }
+      function lev(a, b) {
+        const d = []; for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+        for (let j = 1; j <= b.length; j++) d[0][j] = j;
+        for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+          d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        return d[a.length][b.length];
+      }
+      function hint(w, list) {
+        let best = null, bd = 4;
+        list.forEach(function (c) { const d = lev(w, c); if (d < bd) { bd = d; best = c; } });
+        return best ? " ¿Quisiste decir «" + best + "»?" : "";
+      }
+      function truthy(v) { return !!v; }
+      function num(v, ln) { if (typeof v !== "number") throw new Err("Esperaba un número y recibí " + (typeof v === "string" ? "el texto \"" + v + "\"" : "«" + v + "»"), ln); return v; }
+      function ev(e, cx, api, ln) {
+        switch (e.k) {
+          case "lit": return e.v;
+          case "var":
+            if (e.name in cx.vars) { cx.st.varRead++; return cx.vars[e.name]; }
+            if (api.values[e.name]) return api.values[e.name]();
+            throw new Err("No conozco «" + e.name + "»." + hint(e.name, Object.keys(cx.vars).concat(Object.keys(api.values))) +
+              " Si es un texto, ponlo entre comillas: \"" + e.name + "\". Si es una variable, créala antes: " + e.name + " = 5", ln);
+          case "neg": return -num(ev(e.a, cx, api, ln), ln);
+          case "not": return !truthy(ev(e.a, cx, api, ln));
+          case "call": return call(e, cx, api, ln);
+        }
+        if (e.op === "y") return truthy(ev(e.a, cx, api, ln)) && truthy(ev(e.b, cx, api, ln));
+        if (e.op === "o") return truthy(ev(e.a, cx, api, ln)) || truthy(ev(e.b, cx, api, ln));
+        const a = ev(e.a, cx, api, ln), b = ev(e.b, cx, api, ln);
+        switch (e.op) {
+          case "+": return (typeof a === "string" || typeof b === "string") ? String(a) + String(b) : num(a, ln) + num(b, ln);
+          case "-": return num(a, ln) - num(b, ln);
+          case "*": return num(a, ln) * num(b, ln);
+          case "/": if (num(b, ln) === 0) throw new Err("No se puede dividir entre 0", ln); return num(a, ln) / b;
+          case "%": if (num(b, ln) === 0) throw new Err("No se puede dividir entre 0", ln); return num(a, ln) % b;
+          case "==": return a === b;
+          case "!=": return a !== b;
+          case "<": return num(a, ln) < num(b, ln);
+          case ">": return num(a, ln) > num(b, ln);
+          case "<=": return num(a, ln) <= num(b, ln);
+          case ">=": return num(a, ln) >= num(b, ln);
+        }
+      }
+      function call(e, cx, api, ln) {
+        const fn = cx.fns[e.name];
+        if (fn) {
+          if (e.args.length) throw new Err("Tus funciones se llaman sin valores: " + e.name + "()", ln);
+          if (++cx.depth > 40) throw new Err("La función «" + e.name + "» se llama a sí misma demasiadas veces", ln);
+          cx.st.fnCall++; run(fn.body, cx, api); cx.depth--; return undefined;
+        }
+        const c = api.cmds[e.name];
+        if (!c) throw new Err("No conozco el comando «" + e.name + "»." + hint(e.name, Object.keys(api.cmds).concat(Object.keys(cx.fns))), ln);
+        const v = {};
+        e.args.forEach(function (a, i) {
+          const nm = a.name || c.p[i];
+          if (!nm || c.p.indexOf(nm) < 0) throw new Err(a.name ? "«" + e.name + "» no tiene un valor llamado «" + a.name + "». Usa: " + c.p.join(", ")
+            : "«" + e.name + "» recibe máximo " + c.p.length + " valores" + (c.p.length ? ": " + c.p.join(", ") : ""), ln);
+          v[nm] = ev(a.e, cx, api, ln);
+        });
+        cx.st.cmds[e.name] = (cx.st.cmds[e.name] || 0) + 1;
+        return c.f(v);
+      }
+      function step(cx, ln) { if (++cx.steps > 20000) throw new Err("¡Demasiados pasos! Tu programa repite demasiadas veces.", ln); }
+      function run(b, cx, api) {
+        for (let i = 0; i < b.length; i++) {
+          const s = b[i];
+          step(cx, s.ln);
+          try {
+            if (s.k === "rep") {
+              const n = Math.floor(num(ev(s.n, cx, api, s.ln), s.ln));
+              if (n > 1000) throw new Err("repetir puede ir hasta 1000 veces", s.ln);
+              cx.st.rep++;
+              const had = "vuelta" in cx.vars, prev = cx.vars.vuelta;
+              for (let k = 1; k <= n; k++) { cx.vars.vuelta = k; step(cx, s.ln); run(s.body, cx, api); }
+              if (had) cx.vars.vuelta = prev; else delete cx.vars.vuelta;
+            } else if (s.k === "if") {
+              cx.st.si++;
+              if (truthy(ev(s.c, cx, api, s.ln))) run(s.body, cx, api); else if (s.els) run(s.els, cx, api);
+            } else if (s.k === "fn") { cx.fns[s.name] = s; cx.st.fnDef++; }
+            else if (s.k === "set") {
+              if (api.cmds[s.name] || api.values[s.name]) throw new Err("«" + s.name + "» ya es un comando del juego. Usa otro nombre para tu variable.", s.ln);
+              cx.vars[s.name] = ev(s.e, cx, api, s.ln); cx.st.set++;
+            } else ev(s.e, cx, api, s.ln);
+          } catch (err) {
+            if (err instanceof Err) throw err;
+            throw new Err(err && err.message ? err.message : String(err), s.ln);
+          }
+        }
+      }
+      return {
+        run: function (src, api) {
+          const cx = { vars: Object.create(null), fns: Object.create(null), steps: 0, depth: 0,
+            st: { rep: 0, si: 0, fnDef: 0, fnCall: 0, set: 0, varRead: 0, cmds: {} } };
+          try {
+            const prog = parse(src);
+            prog.forEach(function (s) { if (s.k === "fn") cx.fns[s.name] = s; });
+            run(prog, cx, api);
+            return { ok: true, stats: cx.st };
+          } catch (err) {
+            if (err instanceof Err) return { ok: false, msg: err.msg, line: err.line, stats: cx.st };
+            return { ok: false, msg: "Algo salió mal: " + (err && err.message), line: 0, stats: cx.st };
+          }
+        }
+      };
+    })();
+
+    const codeUI = (function () {
+      const panel = $("code-panel"), ta = $("code-input"), out = $("code-out"), list = $("code-list");
+      const LIM = WORLD - 2;
+      function N(v, name, def, lo, hi) {
+        if (v === undefined) v = def;
+        if (typeof v !== "number" || isNaN(v)) throw new Error("«" + name + "» debe ser un número");
+        return clamp(v, lo, hi);
+      }
+      function T(v, name, def, opts) {
+        if (v === undefined) v = def;
+        const k = norm(v);
+        if (opts.indexOf(k) < 0) throw new Error("No conozco «" + v + "» para " + name + '. Usa: "' + opts.join('", "') + '"');
+        return k;
+      }
+      function XZ(v, spread) {
+        spread = spread || 8;
+        return [N(v.x, "x", P.x + rr(-spread, spread), -LIM, LIM), N(v.z, "z", P.z + rr(-spread, spread), -LIM, LIM)];
+      }
+      const said = [];
+      const api = {
+        values: {
+          al_azar: function () { return Math.round(rr(-LIM, LIM)); },
+          mi_x: function () { return Math.round(P.x); },
+          mi_z: function () { return Math.round(P.z); }
+        },
+        cmds: {
+          decir: { p: ["texto"], f: function (v) { const t = v.texto === undefined ? "¡Hola!" : String(v.texto); said.push(t); toast("💬 " + t, 2600); } },
+          plantar_arbol: { p: ["tipo", "x", "z", "tamano"], f: function (v) {
+            const t = T(v.tipo, "el árbol", "pino", codeWorld.TREES), p = XZ(v);
+            codeWorld.tree(t, p[0], p[1], N(v.tamano, "tamano", rr(0.9, 1.3), 0.3, 3));
+          } },
+          construir: { p: ["tipo", "x", "z", "tamano"], f: function (v) {
+            const t = T(v.tipo, "construir", "casa", codeWorld.BUILD), p = XZ(v, 12);
+            codeWorld.build(t, p[0], p[1], N(v.tamano, "tamano", 1, 0.3, 3)); codeWorld.flags[t] = true;
+          } },
+          crear_lago: { p: ["x", "z", "tamano"], f: function (v) { const p = XZ(v, 12); codeWorld.lake(p[0], p[1], N(v.tamano, "tamano", 5, 1.5, 15)); } },
+          crear_lava: { p: ["x", "z", "tamano"], f: function (v) { const p = XZ(v, 12); codeWorld.lava(p[0], p[1], N(v.tamano, "tamano", 3, 1, 8)); } },
+          poner_comida: { p: ["tipo", "x", "z"], f: function (v) {
+            const t = T(v.tipo, "la comida", "fruta", ["fruta", "hojas", "pescado", "carne"]), p = XZ(v, 6); codeWorld.addFood(t, p[0], p[1]);
+          } },
+          crear_rival: { p: ["color", "nivel", "x", "z"], f: function (v) {
+            const c = T(v.color, "el color", "morado", Object.keys(codeWorld.RCOL)), p = XZ(v, 0);
+            const x = v.x === undefined ? clamp(P.x + rr(-6, 6), -LIM, LIM) : p[0], z = v.z === undefined ? clamp(P.z - 22, -LIM, LIM) : p[1];
+            codeWorld.addRival(c, Math.round(N(v.nivel, "nivel", 1, 1, 5)), x, z);
+          } },
+          cielo: { p: ["tipo"], f: function (v) { const t = T(v.tipo, "el cielo", "dia", ["dia", "atardecer", "noche"]); codeWorld.setSky(t); codeWorld.flags[t] = true; } },
+          tamano_dino: { p: ["tamano"], f: function (v) { player.root.scale.setScalar(N(v.tamano, "tamano", 1, 0.5, 2.5)); } },
+          velocidad: { p: ["veces"], f: function (v) { codeCfg.speed = N(v.veces, "veces", 1, 0.5, 3); } },
+          super_salto: { p: ["veces"], f: function (v) { codeCfg.jump = N(v.veces, "veces", 1, 0.5, 2.5); } },
+          ir_a: { p: ["x", "z"], f: function (v) { P.x = N(v.x, "x", P.x, -LIM, LIM); P.z = N(v.z, "z", P.z, -LIM, LIM); P.y = terrainHeight(P.x, P.z); } },
+          rugir: { p: [], f: function () { Sound.roar(1, 1.2); P.roarT = 0.8; } },
+          azar: { p: ["desde", "hasta"], f: function (v) {
+            const a = N(v.desde, "desde", 1, -1e6, 1e6), b = N(v.hasta, "hasta", 10, -1e6, 1e6);
+            return Math.floor(Math.min(a, b) + rand() * (Math.abs(b - a) + 1));
+          } }
+        }
+      };
+      const HELP = [
+        ["🌍 Crear el mundo"],
+        ['decir("¡Hola!")', "Muestra un mensaje"],
+        ['plantar_arbol("pino", mi_x + 5, mi_z)', "pino, roble, cerezo, palmera, cactus, hongo"],
+        ['construir("casa", mi_x, mi_z - 10)', "casa, torre, piramide, castillo, cristal, arcoiris"],
+        ["crear_lago(mi_x, mi_z - 12, 6)", "Lago en x, z con tamaño"],
+        ["crear_lava(mi_x + 8, mi_z, 3)", "¡Lava caliente! Quita vida"],
+        ['poner_comida("fruta", mi_x + 3, mi_z)', "fruta, hojas, pescado o carne"],
+        ['crear_rival("morado", 2)', "Color y nivel (1 a 5)"],
+        ['cielo("noche")', "dia, atardecer o noche"],
+        ["🦖 Poderes del dino"],
+        ["tamano_dino(1.5)", "Tamaño (0.5 a 2.5)"],
+        ["velocidad(2)", "Corre más rápido (0.5 a 3)"],
+        ["super_salto(2)", "Salta más alto (0.5 a 2.5)"],
+        ["ir_a(0, 30)", "Teletransporte a x, z"],
+        ["rugir()", "¡ROAAAR!"],
+        ["🧠 Programación"],
+        ['repetir 5 veces:\n    plantar_arbol("roble")', "Repite lo que tiene espacios debajo"],
+        ['si mi_z < 0:\n    decir("Estás en el norte")\nsi no:\n    decir("Estás en el sur")', "Decide qué hacer"],
+        ["tamano = 6", "Variable: guarda un valor con un nombre"],
+        ['funcion jardin:\n    plantar_arbol("cerezo")\n    poner_comida("fruta")\n\njardin()', "Crea tu propio comando"],
+        ["azar(1, 10)", "Número al azar", true],
+        ["mi_x", "Posición x de tu dino (− izquierda, + derecha)", true],
+        ["mi_z", "Posición z de tu dino (− arriba, + abajo)", true],
+        ["vuelta", "Número de vuelta dentro de repetir", true],
+        ["al_azar", "Un lugar al azar del mapa", true]
+      ];
+      const EXAMPLES = [
+        ["🌸 Bosque mágico", '# Un bosque de cerezos alrededor de tu dino\nrepetir 12 veces:\n    plantar_arbol("cerezo", mi_x + azar(-15, 15), mi_z + azar(-15, 15))\ndecir("¡Bosque mágico listo!")'],
+        ["🏰 Mi castillo", 'construir("castillo", mi_x, mi_z - 16)\nconstruir("torre", mi_x + 12, mi_z - 10)\nconstruir("cristal", mi_x - 6, mi_z - 6)\ncielo("atardecer")'],
+        ["🔥 Isla peligrosa", 'crear_lago(mi_x, mi_z - 14, 7)\nrepetir 4 veces:\n    crear_lava(mi_x - 15 + vuelta * 6, mi_z - 26, 2)\ncrear_rival("morado", 2, mi_x, mi_z - 34)\ndecir("¡Cruza la lava y vence al rival!")'],
+        ["🤔 Decisiones con si", 'numero = azar(1, 2)\nsi numero == 1:\n    cielo("noche")\n    decir("Salió 1: ¡es de noche!")\nsi no:\n    cielo("dia")\n    decir("Salió 2: ¡es de día!")'],
+        ["🧩 Mi función", '# Una función es un comando que inventas tú\nfuncion jardin:\n    plantar_arbol("palmera")\n    poner_comida("fruta")\n    poner_comida("hojas")\n\njardin()\njardin()\njardin()'],
+        ["🌈 Súper dino", 'tamano_dino(1.6)\nvelocidad(1.5)\nsuper_salto(1.8)\nconstruir("arcoiris", mi_x, mi_z - 14)\nrugir()'],
+        ["🔢 Variables", '# Cada vuelta el árbol es más grande\ntamano = 0.5\nrepetir 6 veces:\n    plantar_arbol("pino", mi_x - 15 + vuelta * 5, mi_z - 10, tamano)\n    tamano = tamano + 0.3']
+      ];
+      const RETOS = [
+        ["hola", '👋 Saluda con decir("Hola")', function (s) { return s.cmds.decir; }],
+        ["arboles", "🌲 Planta 5 árboles en un programa", function (s) { return (s.cmds.plantar_arbol || 0) >= 5; }],
+        ["repetir", "🔁 Usa repetir para plantar 10 árboles o más", function (s) { return s.rep && (s.cmds.plantar_arbol || 0) >= 10; }],
+        ["variable", "📦 Crea una variable y úsala (tamano = 6)", function (s) { return s.set && s.varRead; }],
+        ["agua", "💧🔥 Crea un lago y un charco de lava", function (s) { return s.cmds.crear_lago && s.cmds.crear_lava; }],
+        ["si", "🤔 Usa si para decidir algo", function (s) { return s.si; }],
+        ["funcion", "🧩 Crea una funcion y úsala 2 veces", function (s) { return s.fnDef && s.fnCall >= 2; }],
+        ["castillo", "🏰 Construye un castillo", function (s, f) { return f.castillo; }],
+        ["noche", "🌙 Haz que sea de noche", function (s, f) { return f.noche; }],
+        ["rival", "🦖 Crea un rival con código y véncelo", function (s, f) { return f.rivalBeaten; }]
+      ];
+      let done = {};
+      try { done = JSON.parse(localStorage.getItem("dinoRetos") || "{}") || {}; } catch (e) { done = {}; }
+      const DEFAULT = '# ¡Hola! Este es tu programa. Las líneas con # son notas.\n# Toca ▶ Ejecutar y mira qué pasa en el juego.\ndecir("¡Soy un dino programador!")\nplantar_arbol("palmera", mi_x + 5, mi_z - 6)\nconstruir("casa", mi_x - 6, mi_z - 10)\n';
+      let saved = null; try { saved = localStorage.getItem("dinoCodigo"); } catch (e) { saved = null; }
+      ta.value = saved || DEFAULT;
+      function save() { try { localStorage.setItem("dinoCodigo", ta.value); localStorage.setItem("dinoRetos", JSON.stringify(done)); } catch (e) { } }
+      function stars() { const n = RETOS.filter(function (r) { return done[r[0]]; }).length; $("code-stars").textContent = "⭐ " + n + "/" + RETOS.length; }
+      let tab = "cmds";
+      function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+      function render() {
+        document.querySelectorAll(".code-tabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.tab === tab); });
+        let h = "";
+        if (tab === "cmds") {
+          h += '<div class="tip">Toca un comando para agregarlo. <b>x</b> y <b>z</b> son lugares del mapa (de −58 a 58). El volcán está en 0, 0.</div>';
+          HELP.forEach(function (c, i) {
+            if (c.length === 1) h += '<div class="tip"><b>' + c[0] + "</b></div>";
+            else h += '<button type="button" class="cmd" data-i="' + i + '"><code>' + esc(c[0]) + "</code>" + esc(c[1]) + "</button>";
+          });
+        } else if (tab === "retos") {
+          h += '<div class="tip">Completa retos para ganar estrellas ⭐</div>';
+          RETOS.forEach(function (r) { h += '<div class="cmd' + (done[r[0]] ? " done" : "") + '">' + (done[r[0]] ? "⭐ " : "⬜ ") + esc(r[1]) + "</div>"; });
+        } else {
+          h += '<div class="tip">Toca un ejemplo para cargarlo en el editor (reemplaza tu código).</div>';
+          EXAMPLES.forEach(function (x, i) { h += '<button type="button" class="cmd" data-ex="' + i + '"><code>' + esc(x[0]) + "</code></button>"; });
+        }
+        list.innerHTML = h; stars();
+      }
+      function insert(snip, inline) {
+        const v = ta.value, pos = ta.selectionStart;
+        if (inline) { ta.setRangeText(snip, pos, ta.selectionEnd, "end"); save(); return; }
+        const ls = v.lastIndexOf("\n", pos - 1) + 1; let le = v.indexOf("\n", pos); if (le < 0) le = v.length;
+        const line = v.slice(ls, le), ind = line.match(/^[ \t]*/)[0];
+        const body = snip.split("\n").map(function (l, i) { return (i ? ind : "") + l; }).join("\n");
+        if (line.trim()) ta.setRangeText("\n" + ind + body, le, le, "end");
+        else ta.setRangeText(ind.slice(0, Math.max(0, pos - ls)) === ind ? body : ind + body, pos, pos, "end");
+        save();
+      }
+      list.addEventListener("click", function (e) {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.i) { const c = HELP[+b.dataset.i]; insert(c[0], c[2]); msg("Agregado: " + c[0].split("\n")[0], ""); }
+        else if (b.dataset.ex) { ta.value = EXAMPLES[+b.dataset.ex][1]; save(); msg("Ejemplo cargado. Toca ▶ Ejecutar.", ""); }
+      });
+      document.querySelectorAll(".code-tabs button").forEach(function (b) { b.addEventListener("click", function () { tab = b.dataset.tab; render(); }); });
+      ta.addEventListener("input", save);
+      ta.addEventListener("keydown", function (e) {
+        if (e.key === "Tab") { e.preventDefault(); ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); }
+        else if (e.key === "Enter") {
+          e.preventDefault();
+          const v = ta.value, pos = ta.selectionStart, ls = v.lastIndexOf("\n", pos - 1) + 1, line = v.slice(ls, pos);
+          let ind = line.match(/^[ \t]*/)[0]; if (/:\s*$/.test(line)) ind += "    ";
+          ta.setRangeText("\n" + ind, pos, ta.selectionEnd, "end");
+        }
+      });
+      function msg(t, cls) { out.textContent = t; out.className = cls || ""; }
+      function check(stats) {
+        const got = [];
+        RETOS.forEach(function (r) { if (!done[r[0]] && r[2](stats, codeWorld.flags)) { done[r[0]] = true; got.push(r[1]); } });
+        if (got.length) { Sound.egg(); save(); }
+        return got;
+      }
+      function selectLine(n) {
+        const lines = ta.value.split("\n"); let a = 0; for (let i = 0; i < n - 1 && i < lines.length; i++) a += lines[i].length + 1;
+        if (!isTouch) ta.focus();
+        ta.setSelectionRange(a, a + (lines[n - 1] || "").length);
+      }
+      function runCode() {
+        codeWorld.clear(); said.length = 0;
+        Object.keys(codeWorld.flags).forEach(function (k) { if (k !== "rivalBeaten") delete codeWorld.flags[k]; });
+        const r = DinoCode.run(ta.value, api);
+        if (!r.ok) {
+          const lines = ta.value.split("\n");
+          msg("❌ Línea " + r.line + ": " + r.msg + (lines[r.line - 1] ? "\n   → " + lines[r.line - 1].trim() : ""), "err");
+          Sound.hurt(); if (r.line) selectLine(r.line);
+          return;
+        }
+        const got = check(r.stats);
+        const n = Object.keys(r.stats.cmds).reduce(function (a, k) { return a + r.stats.cmds[k]; }, 0);
+        msg("✅ ¡Programa listo! " + n + (n === 1 ? " comando ejecutado." : " comandos ejecutados.") + (got.length ? "\n⭐ Reto completado: " + got.join(" · ") : ""), "ok");
+        save(); render(); close();
+        toast(got.length ? "⭐ ¡Reto completado! " + got[0] : (said.length ? "💬 " + said[said.length - 1] : "✅ ¡Tu programa funcionó!"), 2800);
+      }
+      function open() {
+        if (!game.running || game.over || game.paused) return;
+        game.paused = true; clearInputs(); render(); panel.classList.add("visible");
+      }
+      function close() { if (!panel.classList.contains("visible")) return; panel.classList.remove("visible"); game.paused = false; ta.blur(); }
+      $("code-btn").addEventListener("click", function () { this.blur(); open(); });
+      $("code-run").addEventListener("click", runCode);
+      $("code-close").addEventListener("click", close);
+      $("code-clear").addEventListener("click", function () { codeWorld.clear(); msg("🧹 Se quitaron todas las creaciones de tu programa.", ""); });
+      $("code-indent").addEventListener("click", function () { ta.setRangeText("    ", ta.selectionStart, ta.selectionEnd, "end"); save(); });
+      stars();
+      return {
+        open: open, close: close, isOpen: function () { return panel.classList.contains("visible"); },
+        rivalBeaten: function () { codeWorld.flags.rivalBeaten = true; const got = check({ cmds: {} }); if (got.length) setTimeout(function () { toast("⭐ ¡Reto completado! " + got[0], 2800); }, 2700); }
+      };
+    })();
+
     resetGame();
     let last = performance.now();
     function loop(now) {
@@ -1624,6 +2311,7 @@
         if (!game.over) updatePlayer(dt);
         updateItems(dt);
         volcano.update(dt);
+        if (!game.over) codeWorld.update(dt);
         rivals.forEach(function (r) { updateRival(r, dt); });
         game.uiT -= dt;
         if (game.uiT <= 0) { game.uiT = 0.1; updateUI(false); }
