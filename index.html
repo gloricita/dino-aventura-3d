@@ -642,6 +642,20 @@
 
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5232, map: tex.bark });
     const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex.leaf });
+    // Árboles entre la cámara y el dino se ven translúcidos (tramado, sin ordenar transparencias)
+    const fadeU = { uFadeA: { value: new THREE.Vector3(1e5, 0, 1e5) }, uFadeB: { value: new THREE.Vector3(1e5, 0, 1e5) } };
+    function addFade(mat) {
+      mat.onBeforeCompile = function (sh) {
+        sh.uniforms.uFadeA = fadeU.uFadeA; sh.uniforms.uFadeB = fadeU.uFadeB;
+        sh.vertexShader = "uniform vec3 uFadeA;\nuniform vec3 uFadeB;\nvarying float vFade;\n" + sh.vertexShader.replace("#include <project_vertex>",
+          "#include <project_vertex>\n#ifdef USE_INSTANCING\nvec4 fc = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\n" +
+          "vec2 ab = uFadeB.xz - uFadeA.xz, ap = fc.xz - uFadeA.xz;\nfloat ft = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);\n" +
+          "float fs = length(instanceMatrix[0].xyz);\nvFade = 1.0 - smoothstep(1.4 + 1.8 * fs, 2.2 + 1.8 * fs, length(ap - ab * ft));\n#else\nvFade = 0.0;\n#endif");
+        sh.fragmentShader = "varying float vFade;\n" + sh.fragmentShader.replace("void main() {",
+          "void main() {\n  if (vFade > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;");
+      };
+    }
+    addFade(trunkMat); addFade(leafMat);
     const PINE_COLORS = [0x2f6b3a, 0x2d5e36, 0x3a7a45, 0x24553a];
     const BROAD_COLORS = [0x4c9a3b, 0x5aa845, 0x3f8a37, 0x6aa84f, 0x7cae45];
     instanced(new THREE.CylinderGeometry(0.22, 0.38, 3, 7).translate(0, 1.5, 0), trunkMat, pines, { cast: true });
@@ -1575,6 +1589,7 @@
         camera.position.set(Math.sin(a) * 38, 18, Math.cos(a) * 38);
         camera.lookAt(0, 2, 0);
         sun.position.copy(SUN_OFFSET); sun.target.position.set(0, 0, 0);
+        fadeU.uFadeA.value.set(1e5, 0, 1e5); fadeU.uFadeB.value.set(1e5, 0, 1e5);
         return;
       }
       const portrait = window.innerWidth < window.innerHeight;
@@ -1593,6 +1608,7 @@
       camera.lookAt(camTarget);
       sun.position.set(P.x + SUN_OFFSET.x, P.y + SUN_OFFSET.y, P.z + SUN_OFFSET.z);
       sun.target.position.set(P.x, P.y, P.z);
+      fadeU.uFadeA.value.set(P.x, P.y, P.z); fadeU.uFadeB.value.copy(camera.position);
     }
 
     resetGame();
