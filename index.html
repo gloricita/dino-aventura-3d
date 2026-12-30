@@ -109,7 +109,7 @@
 
     <div id="toast"></div>
     <div id="damage-flash"></div>
-    <div id="controls-hint">Mover: WASD/Flechas · Saltar: Espacio · Morder: F · Rugir: R · Comer: E</div>
+    <div id="controls-hint">Mover: WASD/Flechas · Saltar: Espacio · Morder: F/Ctrl · Rugir: R · Comer: E</div>
 
     <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
 
@@ -1305,11 +1305,11 @@
 
     const KEY_BLOCK = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1 };
     window.addEventListener("keydown", function (e) {
-      if (KEY_BLOCK[e.code]) e.preventDefault();
+      if (KEY_BLOCK[e.code] || (e.ctrlKey && /^(Key[WASDEFRP]|Arrow)/.test(e.code))) e.preventDefault();
       if (e.repeat) { keys[e.code] = true; return; }
       keys[e.code] = true;
       if (e.code === "Space") doJump();
-      else if (e.code === "KeyF" || e.code === "KeyJ") doBite();
+      else if (e.code === "KeyF" || e.code === "KeyJ" || e.code === "ControlLeft" || e.code === "ControlRight") doBite();
       else if (e.code === "KeyR" || e.code === "KeyK") doRoar();
       else if (e.code === "KeyE") { if ($("food-menu").classList.contains("visible")) closeMenu(); else openMenu(); }
       else if (e.code === "Escape" || e.code === "KeyP") togglePause();
